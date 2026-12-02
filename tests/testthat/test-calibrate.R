@@ -76,6 +76,64 @@ test_that("calibrated Wald p-values match simultaneous_p_value()", {
   ))
 })
 
+test_that("calibration works with other interpolation between the same order statistics", {
+  # Interpolation on the standard normal scale between order statistics
+  # reached at k / (R + 1), as in boot and fwb, which matches type 6
+  norm_q <- function(x, p) {
+    x <- sort(x)
+    R <- length(x)
+    k <- min(max(floor((R + 1) * p), 1), R - 1)
+    w <- (qnorm(p) - qnorm(k / (R + 1))) /
+      (qnorm((k + 1) / (R + 1)) - qnorm(k / (R + 1)))
+    w <- min(max(w, 0), 1)
+    x[k] + w * (x[k + 1] - x[k])
+  }
+
+  # Its pointwise p-value: twice the largest tail probability at which the
+  # null is inside, found by root finding
+  norm_p <- function(x, null) {
+    if (null <= min(x) || null >= max(x)) {
+      return(0)
+    }
+
+    a <- uniroot(function(z) norm_q(x, z) - null, c(0, 1), tol = 1e-14)$root
+    2 * min(a, 1 - a)
+  }
+
+  S <- matrix(.6, 4L, 4L)
+  diag(S) <- 1
+
+  set.seed(1234)
+  draws <- rmvn(499, rep(0, 4), S)
+  nulls <- lapply(1:15, function(i) rnorm(4, sd = 1.5))
+
+  for (conf_level in c(.8, .95)) {
+    level <- calibrate_level(conf_level, draws = draws, quantile_type = 6)
+
+    band <- t(vapply(1:4, function(j) {
+      c(norm_q(draws[, j], (1 - level) / 2), norm_q(draws[, j], (1 + level) / 2))
+    }, numeric(2L)))
+
+    # The same band as with linear interpolation
+    expect_equal(unname(band),
+                 unname(simultaneous_ci(draws = draws, conf_level = conf_level,
+                                        quantile_type = 6)[, 1:2]),
+                 tolerance = 1e-10)
+
+    expect_gte(n_inside(draws, band), ceiling(conf_level * nrow(draws)))
+
+    # Calibrated p-values invert this band
+    for (null in nulls) {
+      p0 <- vapply(1:4, function(j) norm_p(draws[, j], null[j]), numeric(1L))
+      p <- calibrate_p_value(p0, draws = draws, quantile_type = 6)
+
+      outside <- null < band[, 1L] | null > band[, 2L]
+
+      expect_identical(p <= 1 - conf_level, outside)
+    }
+  }
+})
+
 test_that("calibration leaves a single varying estimate and extreme p-values unchanged", {
   set.seed(1234)
   draws <- cbind(rnorm(200), 1)

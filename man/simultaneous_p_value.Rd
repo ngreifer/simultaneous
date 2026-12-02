@@ -28,7 +28,7 @@ simultaneous_p_value(
 
 \item{df}{\code{numeric}; the degrees of freedom of the multivariate t distribution used with \code{method = "wald"}. Default is \code{Inf} to use the multivariate normal distribution. Non-integer degrees of freedom are rounded down for simultaneous inference, which is conservative. Ignored with \code{method = "perc"}.}
 
-\item{quantile_type}{the type of sample quantile used to compute percentile intervals with \code{method = "perc"}, passed to the \code{type} argument of \code{\link[stats:quantile]{stats::quantile()}}. Allowable options include the integers from 4 to 9, which correspond to the continuous sample quantiles described in \code{\link[stats:quantile]{stats::quantile()}}. Default is 7, the default of \code{quantile()}. Ignored with \code{method = "wald"}.}
+\item{quantile_type}{the type of sample quantile used to compute percentile intervals with \code{method = "perc"}, passed to the \code{type} argument of \code{\link[stats:quantile]{stats::quantile()}}. Allowable options include the integers from 4 to 9, which correspond to the continuous sample quantiles described in \code{\link[stats:quantile]{stats::quantile()}}. Default is 7, the default of \code{quantile()}. Ignored with \code{method = "wald"}. See \code{\link[=calibrate_level]{calibrate_level()}} for using other quantile functions, which require only that the quantile function equal the order statistics of the draws at the same probabilities as one of these types.}
 
 \item{simultaneous}{\code{logical}; whether to compute simultaneous p-values (\code{TRUE}) or pointwise p-values (\code{FALSE}), which invert the corresponding pointwise intervals. Default is \code{TRUE}.}
 }

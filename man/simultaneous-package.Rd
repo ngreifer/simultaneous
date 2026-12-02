@@ -20,6 +20,7 @@ Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R., & Edwar
 Useful links:
 \itemize{
   \item \url{https://github.com/ngreifer/simultaneous}
+  \item \url{https://ngreifer.github.io/simultaneous/}
   \item Report bugs at \url{https://github.com/ngreifer/simultaneous/issues}
 }
 

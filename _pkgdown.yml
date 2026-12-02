@@ -1,0 +1,15 @@
+url: https://ngreifer.github.io/simultaneous/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  math-rendering: mathjax
+
+reference:
+- title: Compute simultaneous confidence intervals and p-values
+- contents:
+  - simultaneous_ci
+  - simultaneous_p_value
+- title: Calibrate intervals and p-values computed by other functions
+- contents:
+  - calibrate_level

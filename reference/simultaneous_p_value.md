@@ -212,5 +212,5 @@ draws <- draws + rep(est, each = nrow(draws))
 # for the estimates with p-values at most .1
 ci <- simultaneous_ci(est, draws = draws, conf_level = .9)
 
-stopifnot(all((p <= .1) == (ci[, "lower"] > 0 | ci[, "upper"] < 0)))
+stopifnot(all((p <= .1) == (ci[, "conf.low"] > 0 | ci[, "conf.high"] < 0)))
 ```

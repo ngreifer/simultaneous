@@ -214,21 +214,20 @@ boot_coefs <- t(replicate(1000, {
 }))
 
 # The pointwise level that yields 95% simultaneous coverage
-(level <- calibrate_level(.95, draws = boot_coefs,
-                          quantile_type = 8))
-#> [1] 0.9766744
+(level <- calibrate_level(.95, draws = boot_coefs))
+#> [1] 0.977978
 
 # Percentile intervals at that level are the simultaneous ones
 probs <- c((1 - level) / 2, (1 + level) / 2)
-t(apply(boot_coefs, 2, quantile, probs = probs, type = 8))
-#>               1.166278%   98.83372%
+t(apply(boot_coefs, 2, quantile, probs = probs))
+#>               1.101101%    98.8989%
 #> (Intercept)  1.18598516 44.52665676
 #> wt          -6.74438799 -2.38872424
 #> hp          -0.05053496  0.01646311
 #> qsec        -0.48091108  2.04758397
 
-simultaneous_ci(draws = boot_coefs, quantile_type = 8)
-#>                   lower       upper
+simultaneous_ci(draws = boot_coefs)
+#>                conf.low   conf.high
 #> (Intercept)  1.18598516 44.52665676
 #> wt          -6.74438799 -2.38872424
 #> hp          -0.05053496  0.01646311
@@ -236,15 +235,15 @@ simultaneous_ci(draws = boot_coefs, quantile_type = 8)
 #> attr(,"conf_level")
 #> [1] 0.95
 #> attr(,"pointwise_level")
-#> [1] 0.9766744
+#> [1] 0.977978
 
 # Converting pointwise p-values into simultaneous ones
-(p <- simultaneous_p_value(draws = boot_coefs, quantile_type = 8,
+(p <- simultaneous_p_value(draws = boot_coefs,
                            simultaneous = FALSE))
 #> (Intercept)          wt          hp        qsec 
-#>  0.02010511  0.00000000  0.15149402  0.17661475 
+#>  0.01879727  0.00000000  0.15036155  0.17551581 
 
-calibrate_p_value(p, draws = boot_coefs, quantile_type = 8)
+calibrate_p_value(p, draws = boot_coefs)
 #> (Intercept)          wt          hp        qsec 
 #>       0.044       0.000       0.283       0.322 
 ```

@@ -4,6 +4,9 @@ template:
   bootstrap: 5
   light-switch: true
   math-rendering: mathjax
+  bslib:
+    primary: "#E23D80"
+    secondary: "#F6C5D9"
 
 reference:
 - title: Compute simultaneous confidence intervals and p-values

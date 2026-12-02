@@ -1,0 +1,259 @@
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+# *simultaneous*: Sup-t Simultaneous Confidence Bands and P-Values
+
+<!-- badges: start -->
+
+<!-- badges: end -->
+
+## Overview
+
+*simultaneous* computes sup-t simultaneous confidence intervals for a
+vector of estimates, which jointly contain all the true parameter values
+at the desired confidence level, and the simultaneous p-values that
+invert them. Pointwise 95% confidence intervals each contain their own
+parameter 95% of the time, but when several estimates are reported
+together (e.g., multiple outcomes, the effects in several subgroups, or
+the points along a dose-response curve), all of the intervals contain
+their parameters less often than that. Sup-t intervals widen each
+pointwise interval by the same factor, chosen to be just large enough
+that all of them contain their parameters at the desired rate,
+accounting for the correlation between the estimates ([Montiel Olea and
+Plagborg-Møller 2019](#ref-montieloleaSimultaneousConfidenceBands2019);
+[Zivich et al. 2026](#ref-zivichConfidenceRegionsMultiple2026a)). The
+main functions are `simultaneous_ci()` and `simultaneous_p_value()`,
+which take a vector of estimates and either their covariance matrix,
+which may be singular, or a matrix of bootstrap or posterior draws.
+`calibrate_level()` and `calibrate_p_value()` calibrate pointwise
+intervals and p-values computed by other functions so that they are
+simultaneous. *simultaneous* is meant to be used directly and as the
+back end for simultaneous inference in other packages, such as
+*adrftools*, *fwb*, and *clarify*.
+
+## Installation
+
+You can install the development version of *simultaneous* from
+[GitHub](https://github.com/ngreifer/simultaneous) with:
+
+``` r
+# install.packages("pak")
+pak::pak("ngreifer/simultaneous")
+```
+
+## Examples
+
+``` r
+library("simultaneous")
+set.seed(123)
+```
+
+### A confidence band for a regression curve
+
+Below, we fit a regression of fuel efficiency on a cubic polynomial in
+car weight and compute the predicted fuel efficiency along a grid of 41
+weights. The predictions are linear in the five model coefficients, so
+their covariance matrix has rank 5 and is singular; *simultaneous*
+handles this without any adjustment. We supply the residual degrees of
+freedom so that the multivariate t distribution is used.
+
+``` r
+fit <- lm(mpg ~ poly(wt, 3) + hp, data = mtcars)
+
+nd <- data.frame(wt = seq(1.5, 5.5, by = .1),
+                 hp = mean(mtcars$hp))
+X <- model.matrix(delete.response(terms(fit)), data = nd)
+
+est <- drop(X %*% coef(fit))
+V <- X %*% vcov(fit) %*% t(X)
+
+band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
+pointwise <- simultaneous_ci(est, vcov = V, df = df.residual(fit),
+                             simultaneous = FALSE)
+
+attr(band, "crit")
+#> [1] 2.8827
+```
+
+The simultaneous band multiplies each standard error by 2.88 rather than
+by 2.05, the critical value of the pointwise intervals. It is wider than
+the pointwise band, but far narrower than a Bonferroni band for 41
+estimates, which would use 3.61, because the predictions at nearby
+weights are highly correlated.
+
+``` r
+library("ggplot2")
+
+ggplot(data.frame(nd, est, band, pw = pointwise), aes(x = wt)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = .25) +
+  geom_ribbon(aes(ymin = pw.lower, ymax = pw.upper), alpha = .35) +
+  geom_line(aes(y = est)) +
+  labs(x = "Weight (1000 lbs)", y = "Predicted MPG") +
+  theme_bw()
+```
+
+<img src="man/figures/README-band-plot-1.png" alt="" width="80%" />
+
+### Inference from bootstrap or posterior draws
+
+With bootstrap or posterior draws, the simultaneous band is the product
+of the equal-tailed percentile intervals, with the tail probability
+calibrated so that the band contains the desired proportion of the draws
+([Montiel Olea and Plagborg-Møller
+2019](#ref-montieloleaSimultaneousConfidenceBands2019), Algorithm 2).
+Below, we bootstrap the same predictions.
+
+``` r
+boot_est <- t(replicate(1000, {
+  i <- sample.int(nrow(mtcars), replace = TRUE)
+  fit_b <- update(fit, data = mtcars[i, ])
+  predict(fit_b, newdata = nd)
+}))
+
+boot_band <- simultaneous_ci(est, draws = boot_est)
+
+head(boot_band)
+#>      lower    upper
+#> 1 26.14698 41.10302
+#> 2 25.81675 38.27950
+#> 3 25.20520 35.59993
+#> 4 24.48946 33.28181
+#> 5 23.81313 31.27547
+#> 6 23.15684 29.63543
+
+attr(boot_band, "pointwise_level")
+#> [1] 0.993994
+
+# The proportion of bootstrap draws inside the band
+inside <- boot_est >= rep(boot_band[, "lower"], each = nrow(boot_est)) &
+  boot_est <= rep(boot_band[, "upper"], each = nrow(boot_est))
+
+mean(rowSums(inside) == ncol(boot_est))
+#> [1] 0.954
+```
+
+Each interval is a percentile interval at the 99.4% level, and together
+they contain 95.4% of the bootstrap draws. The band is the narrowest one
+containing at least 95% of the draws; it contains slightly more here
+because several draws reach its edges at the same tail probability, so
+any narrower band would exclude all of them at once. The calibration is
+computed exactly from the ranks of the draws, so no search or random
+numbers are involved.
+
+### Simultaneous p-values
+
+Simultaneous p-values are inversions of the simultaneous confidence
+intervals: the null value for a parameter lies outside its simultaneous
+interval at level $1 - \alpha$ when its simultaneous p-value is at most
+$\alpha$. With Wald inference, these are the single-step adjusted
+p-values of Hothorn et al.
+([2008](#ref-hothornSimultaneousInferenceGeneral2008)). Below, we test
+the coefficients of a regression model.
+
+``` r
+fit2 <- lm(mpg ~ wt + hp + qsec + am + gear, data = mtcars)
+
+# Pointwise p-values, as in summary(fit2)
+simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
+                     df = df.residual(fit2), simultaneous = FALSE)
+#>          wt          hp        qsec          am        gear 
+#> 0.002048918 0.230593921 0.087074588 0.135644200 0.868809914
+
+# Simultaneous p-values
+simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
+                     df = df.residual(fit2))
+#>          wt          hp        qsec          am        gear 
+#> 0.008799074 0.612935015 0.289722590 0.415531579 0.999796120
+```
+
+### Calibrating intervals computed elsewhere
+
+Packages that compute their own intervals can use `calibrate_level()` to
+get the pointwise level that yields simultaneous coverage and
+`calibrate_p_value()` to convert their pointwise p-values into
+simultaneous ones. Below, percentile intervals computed with
+`quantile()` at the calibrated level reproduce the simultaneous band.
+
+``` r
+level <- calibrate_level(.95, draws = boot_est, quantile_type = 8)
+
+q <- apply(boot_est, 2, quantile, type = 8,
+           probs = c((1 - level) / 2, (1 + level) / 2))
+
+all.equal(unname(t(q)),
+          unname(simultaneous_ci(draws = boot_est,
+                                 quantile_type = 8)[, 1:2]))
+#> [1] TRUE
+```
+
+## Computational Details
+
+With a covariance matrix, the critical value is the quantile of the
+maximum of the absolute values of a multivariate t (or normal) vector
+with the correlation matrix of the estimates. For a few estimates with a
+full-rank correlation matrix and the normal distribution, it is computed
+using *mvtnorm* ([Genz and Bretz
+2009](#ref-genzComputationMultivariateNormal2009)). Otherwise, including
+whenever the correlation matrix is singular, it is computed by
+simulating only the direction of the vector from a factor of the
+correlation matrix and integrating over its length analytically, which
+is much faster and more accurate than simulating the vector itself, with
+enough draws that the Monte Carlo standard error of the critical value
+is about .001. Because random numbers are used, `set.seed()` should be
+called for reproducible results.
+
+With draws, no random numbers are used. The tail probability of the
+percentile intervals is found exactly from two ranks per estimate and
+one partial sort rather than by bisection, and it is never larger than
+the pointwise one, so the simultaneous intervals are never narrower than
+the pointwise ones. The continuous sample quantiles of `quantile()`
+(types 4 to 9) are supported.
+
+## Questions and Bug Reports
+
+To report a bug, please use the GitHub
+[Issues](https://github.com/ngreifer/simultaneous/issues) page. If
+possible, please provide enough information to reproduce the bug,
+including the version of the package you are using, the version of R you
+are using, and the code you ran.
+
+## References
+
+<div id="refs" class="references csl-bib-body hanging-indent">
+
+<div id="ref-genzComputationMultivariateNormal2009" class="csl-entry">
+
+Genz, Alan, and Frank Bretz. 2009. *Computation of Multivariate Normal
+and t Probabilities*. Lecture Notes in Statistics. Springer-Verlag.
+
+</div>
+
+<div id="ref-hothornSimultaneousInferenceGeneral2008" class="csl-entry">
+
+Hothorn, Torsten, Frank Bretz, and Peter Westfall. 2008. “Simultaneous
+Inference in General Parametric Models.” *Biometrical Journal* 50 (3):
+346–63. <https://doi.org/10.1002/bimj.200810425>.
+
+</div>
+
+<div id="ref-montieloleaSimultaneousConfidenceBands2019"
+class="csl-entry">
+
+Montiel Olea, José Luis, and Mikkel Plagborg-Møller. 2019. “Simultaneous
+Confidence Bands: Theory, Implementation, and an Application to SVARs.”
+*Journal of Applied Econometrics* 34 (1): 1–17.
+<https://doi.org/10.1002/jae.2656>.
+
+</div>
+
+<div id="ref-zivichConfidenceRegionsMultiple2026a" class="csl-entry">
+
+Zivich, Paul N., Stephen R. Cole, Noah Greifer, Lina M. Montoya, Michael
+R. Kosorok, and Jessie K. Edwards. 2026. “Confidence Regions for
+Multiple Outcomes, Effect Modifiers, and Other Multiple Comparisons.”
+*American Journal of Epidemiology*, kwag174.
+<https://doi.org/10.1093/aje/kwag174>.
+
+</div>
+
+</div>

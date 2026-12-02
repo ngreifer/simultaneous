@@ -1,0 +1,9 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.claude$
+^CLAUDE\.md$
+^TASKS\.md$
+^README\.Rmd$
+^references\.bib$
+^\.DS_Store$
+^\.gitignore$

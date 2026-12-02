@@ -69,8 +69,8 @@ test_that("Wald intervals are the estimates plus and minus crit standard errors"
   crit <- attr(ci, "crit")
   se <- sqrt(diag(cs$V))
 
-  expect_equal(unname(ci[, "lower"]), unname(cs$est - crit * se))
-  expect_equal(unname(ci[, "upper"]), unname(cs$est + crit * se))
+  expect_equal(unname(ci[, "conf.low"]), unname(cs$est - crit * se))
+  expect_equal(unname(ci[, "conf.high"]), unname(cs$est + crit * se))
 
   expect_equal(attr(ci, "conf_level"), .9)
   expect_equal(attr(ci, "pointwise_level"), 1 - 2 * pt(-crit, cs$df))
@@ -138,8 +138,8 @@ test_that("Wald p-values invert the intervals", {
     ci <- simultaneous_ci(est, V, conf_level = .9)
 
     # Each null on an endpoint of its interval has a p-value of about .1
-    p_lo <- simultaneous_p_value(est, V, null = ci[, "lower"])
-    p_hi <- simultaneous_p_value(est, V, null = ci[, "upper"])
+    p_lo <- simultaneous_p_value(est, V, null = ci[, "conf.low"])
+    p_hi <- simultaneous_p_value(est, V, null = ci[, "conf.high"])
 
     expect_equal(unname(p_lo), rep(.1, 3), tolerance = .02)
     expect_equal(unname(p_hi), rep(.1, 3), tolerance = .02)

@@ -33,7 +33,7 @@ simultaneous_ci(
 \item{simultaneous}{\code{logical}; whether to compute simultaneous intervals (\code{TRUE}) or pointwise intervals (\code{FALSE}), which each contain their own parameter at the desired confidence level but do not jointly contain all of them at that level. Default is \code{TRUE}. Setting \code{simultaneous = FALSE} makes it possible to compute both kinds of intervals in the same way, differing only in whether the level of the intervals is calibrated.}
 }
 \value{
-A matrix with one row per estimate and two columns, \code{"lower"} and \code{"upper"}, containing the bounds of the confidence intervals. The rows are named using the names of \code{estimate}, or, if it has none, the column names of \code{draws} or \code{vcov}. The matrix has the following attributes:
+A matrix with one row per estimate and two columns, \code{conf.low} and \code{conf.high}, containing the bounds of the confidence intervals. The rows are named using the names of \code{estimate}, or, if it has none, the column names of \code{draws} or \code{vcov}. The matrix has the following attributes:
 
 \item{conf_level}{The simultaneous confidence level requested.}
 \item{pointwise_level}{The confidence level of each interval on its own, which is the same as \code{conf_level} when \code{simultaneous = FALSE}.}

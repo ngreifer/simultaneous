@@ -45,8 +45,8 @@ test_that("simultaneous percentile bands contain the requested draws and no more
       ci0 <- simultaneous_ci(draws = draws, conf_level = conf_level,
                              quantile_type = type, simultaneous = FALSE)
 
-      expect_true(all(ci[, "lower"] <= ci0[, "lower"]))
-      expect_true(all(ci[, "upper"] >= ci0[, "upper"]))
+      expect_true(all(ci[, "conf.low"] <= ci0[, "conf.low"]))
+      expect_true(all(ci[, "conf.high"] >= ci0[, "conf.high"]))
     }
   }, type = 4:9)
 })
@@ -152,7 +152,7 @@ test_that("simultaneous percentile p-values invert the simultaneous intervals ex
                                 quantile_type = type)
 
       for (i in seq_along(conf_levels)) {
-        outside <- null < cis[[i]][, "lower"] | null > cis[[i]][, "upper"]
+        outside <- null < cis[[i]][, "conf.low"] | null > cis[[i]][, "conf.high"]
 
         expect_identical(unname(p <= 1 - conf_levels[i]), unname(outside))
       }
@@ -190,7 +190,7 @@ test_that("percentile draws with ties still invert exactly", {
     ci <- simultaneous_ci(draws = draws, conf_level = conf_level)
     p <- simultaneous_p_value(draws = draws, null = null)
 
-    outside <- null < ci[, "lower"] | null > ci[, "upper"]
+    outside <- null < ci[, "conf.low"] | null > ci[, "conf.high"]
 
     expect_identical(unname(p <= 1 - conf_level), unname(outside))
     expect_gte(n_inside(draws, ci), ceiling(conf_level * nrow(draws)))

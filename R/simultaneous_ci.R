@@ -13,7 +13,7 @@
 #' @param simultaneous `logical`; whether to compute simultaneous intervals (`TRUE`) or pointwise intervals (`FALSE`), which each contain their own parameter at the desired confidence level but do not jointly contain all of them at that level. Default is `TRUE`. Setting `simultaneous = FALSE` makes it possible to compute both kinds of intervals in the same way, differing only in whether the level of the intervals is calibrated.
 #'
 #' @returns
-#' A matrix with one row per estimate and two columns, `"lower"` and `"upper"`, containing the bounds of the confidence intervals. The rows are named using the names of `estimate`, or, if it has none, the column names of `draws` or `vcov`. The matrix has the following attributes:
+#' A matrix with one row per estimate and two columns, `conf.low` and `conf.high`, containing the bounds of the confidence intervals. The rows are named using the names of `estimate`, or, if it has none, the column names of `draws` or `vcov`. The matrix has the following attributes:
 #'
 #' \item{conf_level}{The simultaneous confidence level requested.}
 #' \item{pointwise_level}{The confidence level of each interval on its own, which is the same as `conf_level` when `simultaneous = FALSE`.}
@@ -97,7 +97,7 @@ simultaneous_ci <- function(estimate = NULL, vcov = NULL, draws = NULL,
 
   ci <- out$ci
 
-  dimnames(ci) <- list(spec$names, c("lower", "upper"))
+  dimnames(ci) <- list(spec$names, c("conf.low", "conf.high"))
 
   attr(ci, "conf_level") <- conf_level
   attr(ci, "pointwise_level") <- out$pointwise_level

@@ -98,18 +98,14 @@
 
 .process_df <- function(df) {
   arg::arg_number(df)
-
-  if (is.na(df)) {
-    arg::err("{.arg df} cannot be {.val {NA}}")
-  }
-
+  arg::arg_no_NA(df)
   arg::arg_gt(df, 0)
 
   df
 }
 
 .process_quantile_type <- function(quantile_type) {
-  arg::arg_number(quantile_type)
+  arg::arg_whole_number(quantile_type)
   arg::arg_element(quantile_type, 4:9)
 
   as.integer(quantile_type)

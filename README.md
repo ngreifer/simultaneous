@@ -85,8 +85,8 @@ weights are highly correlated.
 library("ggplot2")
 
 ggplot(data.frame(nd, est, band, pw = pointwise), aes(x = wt)) +
-  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = .25) +
-  geom_ribbon(aes(ymin = pw.lower, ymax = pw.upper), alpha = .35) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = .25) +
+  geom_ribbon(aes(ymin = pw.conf.low, ymax = pw.conf.high), alpha = .35) +
   geom_line(aes(y = est)) +
   labs(x = "Weight (1000 lbs)", y = "Predicted MPG") +
   theme_bw()
@@ -113,20 +113,20 @@ boot_est <- t(replicate(1000, {
 boot_band <- simultaneous_ci(est, draws = boot_est)
 
 head(boot_band)
-#>      lower    upper
-#> 1 26.14698 41.10302
-#> 2 25.81675 38.27950
-#> 3 25.20520 35.59993
-#> 4 24.48946 33.28181
-#> 5 23.81313 31.27547
-#> 6 23.15684 29.63543
+#>   conf.low conf.high
+#> 1 26.14698  41.10302
+#> 2 25.81675  38.27950
+#> 3 25.20520  35.59993
+#> 4 24.48946  33.28181
+#> 5 23.81313  31.27547
+#> 6 23.15684  29.63543
 
 attr(boot_band, "pointwise_level")
 #> [1] 0.993994
 
 # The proportion of bootstrap draws inside the band
-inside <- boot_est >= rep(boot_band[, "lower"], each = nrow(boot_est)) &
-  boot_est <= rep(boot_band[, "upper"], each = nrow(boot_est))
+inside <- boot_est >= rep(boot_band[, "conf.low"], each = nrow(boot_est)) &
+  boot_est <= rep(boot_band[, "conf.high"], each = nrow(boot_est))
 
 mean(rowSums(inside) == ncol(boot_est))
 #> [1] 0.954
@@ -154,10 +154,15 @@ the coefficients of a regression model.
 fit2 <- lm(mpg ~ wt + hp + qsec + am + gear, data = mtcars)
 
 # Pointwise p-values, as in summary(fit2)
-simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
-                     df = df.residual(fit2), simultaneous = FALSE)
+(p <- simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
+                           df = df.residual(fit2), simultaneous = FALSE))
 #>          wt          hp        qsec          am        gear 
 #> 0.002048918 0.230593921 0.087074588 0.135644200 0.868809914
+
+# Bonferroni adjusted p-values
+p.adjust(p, "bonferroni")
+#>         wt         hp       qsec         am       gear 
+#> 0.01024459 1.00000000 0.43537294 0.67822100 1.00000000
 
 # Simultaneous p-values
 simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
@@ -166,25 +171,69 @@ simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
 #> 0.008799074 0.612935015 0.289722590 0.415531579 0.999796120
 ```
 
-### Calibrating intervals computed elsewhere
+### Calibrating intervals and p-values computed elsewhere
 
-Packages that compute their own intervals can use `calibrate_level()` to
-get the pointwise level that yields simultaneous coverage and
-`calibrate_p_value()` to convert their pointwise p-values into
-simultaneous ones. Below, percentile intervals computed with
-`quantile()` at the calibrated level reproduce the simultaneous band.
+`simultaneous_ci()` and `simultaneous_p_value()` compute intervals and
+p-values from the estimates and their covariance matrix or draws, and
+they return them in their own format. Often another function already
+computes intervals and p-values in the desired form, such as `confint()`
+and `summary()` for a regression model, `boot::boot.ci()` for a
+bootstrap, or the `summary()` method of a package. `calibrate_level()`
+computes the pointwise confidence level at which intervals are
+simultaneous, which can be supplied to any of these functions in place
+of the usual level, and `calibrate_p_value()` converts the pointwise
+p-values they report into simultaneous ones. With draws, the calibrated
+level can be supplied to any function that computes percentile intervals
+from the same draws. Packages that already compute intervals and
+p-values can use these two functions to add simultaneous inference
+without changing how they compute them.
+
+Below, we compute simultaneous 95% confidence intervals for the
+coefficients of `fit2` by supplying the calibrated level to `confint()`.
 
 ``` r
-level <- calibrate_level(.95, draws = boot_est, quantile_type = 8)
+V2 <- vcov(fit2)[-1, -1]
 
-q <- apply(boot_est, 2, quantile, type = 8,
-           probs = c((1 - level) / 2, (1 + level) / 2))
+level <- calibrate_level(.95, vcov = V2, df = df.residual(fit2))
+level
+#> [1] 0.9875901
+#> attr(,"crit")
+#> [1] 2.686697
 
-all.equal(unname(t(q)),
-          unname(simultaneous_ci(draws = boot_est,
-                                 quantile_type = 8)[, 1:2]))
-#> [1] TRUE
+confint(fit2, level = level)[-1, ]
+#>           0.62 %     99.38 %
+#> wt   -5.71039733 -0.69018428
+#> hp   -0.05822433  0.02170364
+#> qsec -0.40934366  2.01167563
+#> am   -2.04486538  7.53731286
+#> gear -2.60335676  2.94802827
 ```
+
+Each interval is a pointwise 98.8% interval, and together they contain
+all five coefficients with 95% confidence. These are the intervals
+`simultaneous_ci()` computes, up to Monte Carlo error in the critical
+value. Note that `confint()` labels the columns with the pointwise level
+rather than the simultaneous one.
+
+Similarly, below we convert the pointwise p-values reported by
+`summary()` into simultaneous ones. The pointwise p-values must be the
+ones that invert the pointwise intervals, so we supply the same
+covariance matrix and degrees of freedom used to compute them.
+
+``` r
+p_lm <- coef(summary(fit2))[-1, "Pr(>|t|)"]
+
+p_sim <- calibrate_p_value(p_lm, vcov = V2, df = df.residual(fit2))
+p_sim
+#>          wt          hp        qsec          am        gear 
+#> 0.008823941 0.612933841 0.289764511 0.415536569 0.999795889
+```
+
+The coefficient on `wt`, for example, has a pointwise p-value of 0.002
+and a simultaneous p-value of 0.009, so it remains significant at the
+.05 level after accounting for the five tests. These are the
+simultaneous p-values computed with `simultaneous_p_value()` above,
+again up to Monte Carlo error.
 
 ## Computational Details
 

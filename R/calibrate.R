@@ -42,20 +42,19 @@
 #' }))
 #'
 #' # The pointwise level that yields 95% simultaneous coverage
-#' (level <- calibrate_level(.95, draws = boot_coefs,
-#'                           quantile_type = 8))
+#' (level <- calibrate_level(.95, draws = boot_coefs))
 #'
 #' # Percentile intervals at that level are the simultaneous ones
 #' probs <- c((1 - level) / 2, (1 + level) / 2)
-#' t(apply(boot_coefs, 2, quantile, probs = probs, type = 8))
+#' t(apply(boot_coefs, 2, quantile, probs = probs))
 #'
-#' simultaneous_ci(draws = boot_coefs, quantile_type = 8)
+#' simultaneous_ci(draws = boot_coefs)
 #'
 #' # Converting pointwise p-values into simultaneous ones
-#' (p <- simultaneous_p_value(draws = boot_coefs, quantile_type = 8,
+#' (p <- simultaneous_p_value(draws = boot_coefs,
 #'                            simultaneous = FALSE))
 #'
-#' calibrate_p_value(p, draws = boot_coefs, quantile_type = 8)
+#' calibrate_p_value(p, draws = boot_coefs)
 #'
 #' @export
 calibrate_level <- function(conf_level = .95, vcov = NULL, draws = NULL,

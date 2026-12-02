@@ -6,6 +6,8 @@
 \alias{simultaneous-package}
 \title{simultaneous: Sup-t Simultaneous Confidence Bands and P-Values}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Computes sup-t simultaneous confidence intervals for a vector of estimates, which jointly contain all the true parameter values at the desired confidence level, and the simultaneous p-values that invert them. Inference can be based on the covariance matrix of the estimates, which may be singular, using the multivariate t or normal distribution, or on a matrix of bootstrap or posterior draws using calibrated percentile intervals. See Montiel Olea and Plagborg-Møller (2019) \doi{10.1002/jae.2656} and Zivich et al. (2026) \doi{10.1093/aje/kwag174} for details.
 }
 \details{

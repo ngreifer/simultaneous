@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/ngreifer/simultaneous/blob/main/DESCRIPTION)
 
 Greifer N (2026). *simultaneous: Sup-t Simultaneous Confidence Bands and
-P-Values*. R package version 0.0.0.9000,
+P-Values*. R package version 0.1.0,
 <https://github.com/ngreifer/simultaneous>.
 
     @Manual{,
       title = {simultaneous: Sup-t Simultaneous Confidence Bands and P-Values},
       author = {Noah Greifer},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.1.0},
       url = {https://github.com/ngreifer/simultaneous},
     }

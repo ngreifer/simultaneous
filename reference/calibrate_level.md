@@ -63,9 +63,9 @@ calibrate_p_value(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom are rounded down
-  for simultaneous inference, which is conservative. Ignored with
-  `method = "perc"`.
+  normal distribution. Non-integer degrees of freedom above 1 are
+  rounded down for simultaneous inference, which is conservative.
+  Ignored with `method = "perc"`.
 
 - quantile_type:
 
@@ -102,8 +102,8 @@ containing the corresponding critical value, the same one used by
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md).
 
 For `calibrate_p_value()`, a numeric vector of simultaneous p-values,
-named using the column names of `draws` or `vcov`. The p-values for
-estimates with no variance (see
+named using the names of `p`, or, if it has none, the column names of
+`draws` or `vcov`. The p-values for estimates with no variance (see
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md))
 are returned unchanged.
 
@@ -118,9 +118,9 @@ quantile function than
 produce the same simultaneous intervals when supplied with that level.
 `calibrate_level()` returns this level. With `method = "wald"`, it is
 \\1 - 2P(T \> c)\\, where \\c\\ is the sup-t critical value and \\T\\
-has a t distribution with `df` degrees of freedom (rounded down, as for
-the critical value) or a standard normal distribution; Wald intervals
-computed at this level are the simultaneous ones. With
+has a t distribution with `df` degrees of freedom (rounded down when
+above 1, as for the critical value) or a standard normal distribution;
+Wald intervals computed at this level are the simultaneous ones. With
 `method = "perc"`, it is \\1 - 2\zeta\\, where \\\zeta\\ is the
 calibrated tail probability; equal-tailed percentile intervals computed
 at this level using
@@ -182,6 +182,14 @@ if that is larger. In both cases, the result is the same as that of
 [`simultaneous_p_value()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_p_value.md)
 when the pointwise p-values are those it computes with
 `simultaneous = FALSE` (up to Monte Carlo error with `method = "wald"`).
+The one exception is a null value equal to the smallest or largest draw
+when its pointwise p-value is 0, which can happen with
+`quantile_type = 7` (at either end) and `quantile_type = 4` (at the
+largest draw). Such a p-value cannot be distinguished from that of a
+null value outside the range of the draws, so `calibrate_p_value()`
+returns a simultaneous p-value of 0, whereas
+[`simultaneous_p_value()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_p_value.md),
+which has the null value itself, returns a small positive p-value.
 
 When only one estimate varies, the pointwise and simultaneous levels and
 p-values are the same.

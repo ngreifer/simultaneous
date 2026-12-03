@@ -64,9 +64,9 @@ simultaneous_ci(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom are rounded down
-  for simultaneous inference, which is conservative. Ignored with
-  `method = "perc"`.
+  normal distribution. Non-integer degrees of freedom above 1 are
+  rounded down for simultaneous inference, which is conservative.
+  Ignored with `method = "perc"`.
 
 - quantile_type:
 
@@ -186,11 +186,15 @@ excluded from the computation of the critical value or tail probability;
 their intervals contain only the estimate itself (with
 `method = "perc"`, only the value of the draws). An estimate is
 considered to have no variance when its standard error is at most
-`sqrt(.Machine$double.eps)` times the largest standard error or, with
-`method = "perc"`, when the range of its draws is at most
-`sqrt(.Machine$double.eps)` times the largest absolute value among all
-the draws. When only one estimate varies, the simultaneous and pointwise
-intervals are the same.
+`sqrt(.Machine$double.eps)` (about `1.5e-8`) times the largest standard
+error or, with `method = "perc"`, when the range of its draws is at most
+`sqrt(.Machine$double.eps)` times the largest range among the columns of
+`draws`. Because these criteria compare the estimates to each other,
+estimates on very different scales (e.g., a cost in dollars and a risk
+difference) are all included unless their standard errors or ranges
+differ by a factor of about \\10^8\\, in which case the estimates should
+be rescaled. When only one estimate varies, the simultaneous and
+pointwise intervals are the same.
 
 To compute the p-values that correspond to these intervals, use
 [`simultaneous_p_value()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_p_value.md).
@@ -244,29 +248,29 @@ V <- X %*% vcov(fit) %*% t(X) # singular: rank 5
 set.seed(123)
 simultaneous_ci(est, vcov = V, df = df.residual(fit))
 #>     conf.low conf.high
-#> 1  25.725610  35.27070
-#> 2  24.723930  31.29359
-#> 3  23.113346  28.58529
-#> 4  21.382362  26.59748
-#> 5  19.946437  24.85490
-#> 6  18.912944  23.19038
-#> 7  18.183795  21.64220
-#> 8  17.487273  20.42226
-#> 9  16.491811  19.80233
-#> 10 15.247753  19.67225
-#> 11 14.011858  19.71546
-#> 12 12.940827  19.71546
-#> 13 12.109764  19.53733
-#> 14 11.525016  19.11492
-#> 15 11.063954  18.51105
-#> 16 10.319621  18.07288
-#> 17  8.588329  18.44428
+#> 1  25.724911  35.27140
+#> 2  24.723448  31.29407
+#> 3  23.112945  28.58569
+#> 4  21.381980  26.59786
+#> 5  19.946077  24.85526
+#> 6  18.912631  23.19070
+#> 7  18.183541  21.64245
+#> 8  17.487058  20.42247
+#> 9  16.491568  19.80257
+#> 10 15.247429  19.67257
+#> 11 14.011440  19.71588
+#> 12 12.940330  19.71595
+#> 13 12.109220  19.53787
+#> 14 11.524460  19.11547
+#> 15 11.063408  18.51160
+#> 16 10.319053  18.07344
+#> 17  8.587607  18.44500
 #> attr(,"conf_level")
 #> [1] 0.95
 #> attr(,"pointwise_level")
-#> [1] 0.9920671
+#> [1] 0.9920751
 #> attr(,"crit")
-#> [1] 2.867349
+#> [1] 2.867769
 
 simultaneous_ci(est, vcov = V, df = df.residual(fit),
                 simultaneous = FALSE)
@@ -305,25 +309,25 @@ draws <- B %*% t(X)
 
 simultaneous_ci(est, draws = draws)
 #>     conf.low conf.high
-#> 1  26.095050  34.77812
-#> 2  25.066156  31.12943
-#> 3  23.469972  28.44934
-#> 4  21.528601  26.46198
-#> 5  20.019829  24.69732
-#> 6  18.968041  23.02378
-#> 7  18.244573  21.47919
-#> 8  17.623132  20.29621
-#> 9  16.557057  19.59364
-#> 10 15.298662  19.43105
-#> 11 14.116202  19.41381
-#> 12 13.164659  19.44466
-#> 13 12.403705  19.27270
-#> 14 11.775601  18.86104
-#> 15 11.400916  18.21117
-#> 16 10.807108  17.64509
-#> 17  8.946539  18.33617
+#> 1  26.103696  34.97160
+#> 2  24.861253  31.10950
+#> 3  23.286466  28.51024
+#> 4  21.609432  26.52389
+#> 5  20.186187  24.79052
+#> 6  19.164350  23.10771
+#> 7  18.383972  21.56849
+#> 8  17.657874  20.38275
+#> 9  16.580231  19.72614
+#> 10 15.416188  19.59465
+#> 11 14.341411  19.46064
+#> 12 13.321013  19.36397
+#> 13 12.453446  19.22164
+#> 14 11.756043  18.83271
+#> 15 11.394495  18.21117
+#> 16 10.789559  17.69170
+#> 17  9.207426  17.95688
 #> attr(,"conf_level")
 #> [1] 0.95
 #> attr(,"pointwise_level")
-#> [1] 0.9929982
+#> [1] 0.9924981
 ```

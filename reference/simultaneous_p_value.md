@@ -66,9 +66,9 @@ simultaneous_p_value(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom are rounded down
-  for simultaneous inference, which is conservative. Ignored with
-  `method = "perc"`.
+  normal distribution. Non-integer degrees of freedom above 1 are
+  rounded down for simultaneous inference, which is conservative.
+  Ignored with `method = "perc"`.
 
 - quantile_type:
 
@@ -105,8 +105,10 @@ and those whose null value is `NA` have `NA` p-values.
 Simultaneous hypothesis tests are performed by inverting the
 simultaneous confidence intervals: the null value for a given parameter
 lies outside its simultaneous confidence interval at level \\1 -
-\alpha\\ exactly when its simultaneous p-value is at most \\\alpha\\.
-Rejecting each null hypothesis whose simultaneous p-value is at most
+\alpha\\ when its simultaneous p-value is less than \\\alpha\\ and
+inside it when its p-value is greater than \\\alpha\\; when the two are
+equal, the null value is on an endpoint of the interval or just outside
+it. Rejecting each null hypothesis whose simultaneous p-value is at most
 \\\alpha\\ therefore controls the probability of rejecting any true null
 hypothesis (i.e., the familywise error rate) at \\\alpha\\. The p-values
 depend on how many and which estimates are included, just as the widths
@@ -124,11 +126,13 @@ multivariate normal distribution when `df = Inf`) and the correlation
 matrix of the estimates. These are the single-step adjusted p-values
 described by Hothorn, Bretz, and Westfall (2008). When the p-value is
 within .0001 of its Bonferroni bound, the bound is used, which is the
-case for estimates far from their null values. Otherwise, when the
-correlation matrix has full rank, it is computed using
+case for estimates far from their null values. Otherwise, when there are
+10 or fewer estimates, their correlation matrix has full rank, and `df`
+is at least 1, it is computed using
 [`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) (Genz &
-Bretz, 2009), and when the correlation matrix is singular, it is
-computed by the same simulation used for the critical value in
+Bretz, 2009). In all other cases, including whenever the correlation
+matrix is singular, it is computed by the same simulation used for the
+critical value in
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md),
 with enough draws that the Monte Carlo standard error of each p-value is
 at most the larger of .0001 and .5% of the p-value. Both use random
@@ -143,14 +147,14 @@ With `method = "perc"`, the pointwise p-value for parameter \\j\\ is
 \\2\zeta\_{0j}\\, where \\\zeta\_{0j}\\ is the largest tail probability
 at which the equal-tailed percentile interval \\\[Q_j(\zeta),
 Q_j(1-\zeta)\]\\ contains the null value, found by inverting the
-quantile function directly. The simultaneous p-value is the smallest
-\\\alpha\\ at which the simultaneous interval computed by
+quantile function directly. The simultaneous p-value is the value of
+\\\alpha\\ above which the simultaneous interval computed by
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md)
 at level \\1 - \alpha\\ (with the same `quantile_type`) excludes the
-null value, which is computed exactly from the ranks of the draws. The
-correspondence between the p-values and the intervals is therefore
-exact, and no random numbers are used. When the null value is outside
-the range of the draws, the p-value is 0.
+null value and below which it contains it, which is computed exactly
+from the ranks of the draws. The correspondence between the p-values and
+the intervals is therefore exact, and no random numbers are used. When
+the null value is outside the range of the draws, the p-value is 0.
 
 To convert pointwise p-values computed another way into simultaneous
 p-values, use

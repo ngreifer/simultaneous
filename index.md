@@ -15,7 +15,12 @@ that all of them contain their parameters at the desired rate,
 accounting for the correlation between the estimates ([Montiel Olea and
 Plagborg-Møller 2019](#ref-montieloleaSimultaneousConfidenceBands2019);
 [Zivich et al. 2026](#ref-zivichConfidenceRegionsMultiple2026a)). The
-main functions are
+Bonferroni and Šidák corrections ignore this correlation, so they are
+conservative when the estimates are correlated; sup-t intervals are the
+same as Šidák intervals when the estimates are independent and approach
+the pointwise intervals as the estimates become perfectly correlated.
+
+The main functions are
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md)
 and
 [`simultaneous_p_value()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_p_value.md),
@@ -30,6 +35,14 @@ directly and as the back end for simultaneous inference in other
 packages, such as *adrftools*, *fwb*, and *clarify*.
 
 ## Installation
+
+You can install the current stable version of *simultaneous* from CRAN
+with:
+
+``` r
+
+install.packages("simultaneous")
+```
 
 You can install the development version of *simultaneous* from
 [GitHub](https://github.com/ngreifer/simultaneous) with:
@@ -68,10 +81,13 @@ X <- model.matrix(delete.response(terms(fit)), data = nd)
 est <- drop(X %*% coef(fit))
 V <- X %*% vcov(fit) %*% t(X)
 
-band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
+# Pointwise bands
 pointwise <- simultaneous_ci(est, vcov = V, df = df.residual(fit),
                              simultaneous = FALSE)
+# Simultaneous bands
+band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
 
+# Simultaneous critical value
 attr(band, "crit")
 #> [1] 2.8827
 ```
@@ -113,6 +129,7 @@ boot_est <- t(replicate(1000, {
   predict(fit_b, newdata = nd)
 }))
 
+# Simultaneous band
 boot_band <- simultaneous_ci(est, draws = boot_est)
 
 head(boot_band)
@@ -147,9 +164,9 @@ numbers are involved.
 
 Simultaneous p-values are inversions of the simultaneous confidence
 intervals: the null value for a parameter lies outside its simultaneous
-interval at level \\1 - \alpha\\ when its simultaneous p-value is at
-most \\\alpha\\. With Wald inference, these are the single-step adjusted
-p-values of Hothorn et al.
+interval at level \\1 - \alpha\\ when its simultaneous p-value is less
+than \\\alpha\\ and inside it when the p-value is greater. With Wald
+inference, these are the single-step adjusted p-values of Hothorn et al.
 ([2008](#ref-hothornSimultaneousInferenceGeneral2008)). Below, we test
 the coefficients of a regression model.
 
@@ -276,6 +293,16 @@ the pointwise one, so the simultaneous intervals are never narrower than
 the pointwise ones. The continuous sample quantiles of
 [`quantile()`](https://rdrr.io/r/stats/quantile.html) (types 4 to 9) are
 supported.
+
+## Citing *simultaneous*
+
+Please cite *simultaneous* when using it for analysis presented in
+publications. A citation can be generated using
+`citation("simultaneous")` in R. For reproducibility purposes, it is
+also important to include the version number for the version used.
+Please also cite Montiel Olea and Plagborg-Møller
+([2019](#ref-montieloleaSimultaneousConfidenceBands2019)) for the sup-t
+method.
 
 ## Questions and Bug Reports
 

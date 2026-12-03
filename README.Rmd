@@ -22,9 +22,17 @@ knitr::opts_chunk$set(
 
 ## Overview
 
-*simultaneous* computes sup-t simultaneous confidence intervals for a vector of estimates, which jointly contain all the true parameter values at the desired confidence level, and the simultaneous p-values that invert them. Pointwise 95% confidence intervals each contain their own parameter 95% of the time, but when several estimates are reported together (e.g., multiple outcomes, the effects in several subgroups, or the points along a dose-response curve), all of the intervals contain their parameters less often than that. Sup-t intervals widen each pointwise interval by the same factor, chosen to be just large enough that all of them contain their parameters at the desired rate, accounting for the correlation between the estimates [@montieloleaSimultaneousConfidenceBands2019; @zivichConfidenceRegionsMultiple2026a]. The main functions are `simultaneous_ci()` and `simultaneous_p_value()`, which take a vector of estimates and either their covariance matrix, which may be singular, or a matrix of bootstrap or posterior draws. `calibrate_level()` and `calibrate_p_value()` calibrate pointwise intervals and p-values computed by other functions so that they are simultaneous. *simultaneous* is meant to be used directly and as the back end for simultaneous inference in other packages, such as *adrftools*, *fwb*, and *clarify*.
+*simultaneous* computes sup-t simultaneous confidence intervals for a vector of estimates, which jointly contain all the true parameter values at the desired confidence level, and the simultaneous p-values that invert them. Pointwise 95% confidence intervals each contain their own parameter 95% of the time, but when several estimates are reported together (e.g., multiple outcomes, the effects in several subgroups, or the points along a dose-response curve), all of the intervals contain their parameters less often than that. Sup-t intervals widen each pointwise interval by the same factor, chosen to be just large enough that all of them contain their parameters at the desired rate, accounting for the correlation between the estimates [@montieloleaSimultaneousConfidenceBands2019; @zivichConfidenceRegionsMultiple2026a]. The Bonferroni and Šidák corrections ignore this correlation, so they are conservative when the estimates are correlated; sup-t intervals are the same as Šidák intervals when the estimates are independent and approach the pointwise intervals as the estimates become perfectly correlated.
+
+The main functions are `simultaneous_ci()` and `simultaneous_p_value()`, which take a vector of estimates and either their covariance matrix, which may be singular, or a matrix of bootstrap or posterior draws. `calibrate_level()` and `calibrate_p_value()` calibrate pointwise intervals and p-values computed by other functions so that they are simultaneous. *simultaneous* is meant to be used directly and as the back end for simultaneous inference in other packages, such as *adrftools*, *fwb*, and *clarify*.
 
 ## Installation
+
+You can install the current stable version of *simultaneous* from CRAN with:
+
+```{r, eval = FALSE}
+install.packages("simultaneous")
+```
 
 You can install the development version of *simultaneous* from [GitHub](https://github.com/ngreifer/simultaneous) with:
 
@@ -54,10 +62,13 @@ X <- model.matrix(delete.response(terms(fit)), data = nd)
 est <- drop(X %*% coef(fit))
 V <- X %*% vcov(fit) %*% t(X)
 
-band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
+# Pointwise bands
 pointwise <- simultaneous_ci(est, vcov = V, df = df.residual(fit),
                              simultaneous = FALSE)
+# Simultaneous bands
+band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
 
+# Simultaneous critical value
 attr(band, "crit")
 ```
 
@@ -85,6 +96,7 @@ boot_est <- t(replicate(1000, {
   predict(fit_b, newdata = nd)
 }))
 
+# Simultaneous band
 boot_band <- simultaneous_ci(est, draws = boot_est)
 
 head(boot_band)
@@ -152,6 +164,10 @@ The coefficient on `wt`, for example, has a pointwise p-value of `r round(p_lm[[
 With a covariance matrix, the critical value is the quantile of the maximum of the absolute values of a multivariate t (or normal) vector with the correlation matrix of the estimates. For a few estimates with a full-rank correlation matrix and the normal distribution, it is computed using *mvtnorm* [@genzComputationMultivariateNormal2009]. Otherwise, including whenever the correlation matrix is singular, it is computed by simulating only the direction of the vector from a factor of the correlation matrix and integrating over its length analytically, which is much faster and more accurate than simulating the vector itself, with enough draws that the Monte Carlo standard error of the critical value is about .001. Because random numbers are used, `set.seed()` should be called for reproducible results.
 
 With draws, no random numbers are used. The tail probability of the percentile intervals is found exactly from two ranks per estimate and one partial sort rather than by bisection, and it is never larger than the pointwise one, so the simultaneous intervals are never narrower than the pointwise ones. The continuous sample quantiles of `quantile()` (types 4 to 9) are supported.
+
+## Citing *simultaneous*
+
+Please cite *simultaneous* when using it for analysis presented in publications. A citation can be generated using `citation("simultaneous")` in R. For reproducibility purposes, it is also important to include the version number for the version used. Please also cite @montieloleaSimultaneousConfidenceBands2019 for the sup-t method.
 
 ## Questions and Bug Reports
 

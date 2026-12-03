@@ -33,6 +33,8 @@ test_that("invalid inputs throw informative errors", {
                    msg = "finite"),
     estimate_na = list(expr = quote(simultaneous_ci(c(1, NA, 3), vcov = V)),
                        msg = "finite"),
+    estimate_matrix = list(expr = quote(simultaneous_ci(matrix(1:4, 2L), vcov = diag(4))),
+                           msg = "single row or column"),
     estimate_character = list(expr = quote(simultaneous_ci(c("a", "b", "c"), vcov = V)),
                               msg = "numeric"),
     draws_inf = list(expr = quote(simultaneous_ci(draws = rbind(draws, Inf))),

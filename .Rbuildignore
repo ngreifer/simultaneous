@@ -1,6 +1,7 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^\.claude$
+(^|/)\.claude$
+^cran-comments\.md$
 ^CLAUDE\.md$
 ^TASKS\.md$
 ^README\.Rmd$

@@ -16,7 +16,7 @@ Computes sup-t simultaneous confidence intervals for a vector of estimates, whic
 \references{
 Montiel Olea, J. L., & Plagborg-Møller, M. (2019). Simultaneous confidence bands: Theory, implementation, and an application to SVARs. \emph{Journal of Applied Econometrics}, 34(1), 1–17. \doi{10.1002/jae.2656}
 
-Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R., & Edwards, J. K. (2026). Confidence regions for multiple outcomes, effect modifiers, and other multiple comparisons. \emph{American Journal of Epidemiology}, kwag174. \doi{10.1093/aje/kwag174}
+Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R., & Edwards, J. K. (2026). Confidence regions for multiple outcomes, effect modifiers, and other multiple comparisons. \emph{American Journal of Epidemiology}, 195(11), 2768–2774. \doi{10.1093/aje/kwag174}
 }
 \seealso{
 Useful links:

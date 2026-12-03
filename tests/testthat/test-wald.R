@@ -1,19 +1,16 @@
 test_that("Wald critical value matches the Sidak value for independent estimates", {
   skip_if_not_installed("patrick")
 
-  # k = 3 uses mvtnorm::qmvt(); k = 15 is above .mvt_max_dim and uses the
-  # simulation, whose standard error is about .001
+  # Rank 2 is exact; rank 5 uses quasi-random directions and rank 40 random
+  # ones (see .use_qmc()), whose standard error is at most about .001
   patrick::with_parameters_test_that("k = {k}", {
-    # The simulation is slow to reach this accuracy
-    if (k > .mvt_max_dim) skip_on_cran()
-
     set.seed(1234)
     ci <- simultaneous_ci(rep(0, k), vcov = diag(k))
 
     sidak <- qnorm(1 - (1 - .95^(1 / k)) / 2)
 
     expect_equal(attr(ci, "crit"), sidak, tolerance = tol)
-  }, .cases = data.frame(k = c(3L, 15L), tol = c(1e-3, 5e-3)))
+  }, .cases = data.frame(k = c(2L, 5L, 40L), tol = c(1e-10, 5e-4, 2e-3)))
 })
 
 test_that("Wald critical value with a singular covariance matrix matches brute force", {
@@ -37,26 +34,70 @@ test_that("Wald critical value with a singular covariance matrix matches brute f
   expect_lt(crit, qnorm(1 - .025 / 40))
 })
 
-test_that("Wald critical value with finite df matches mvtnorm::qmvt()", {
-  # Slow; the simulation and mvtnorm::qmvt() are both slower with finite df
-  skip_on_cran()
+test_that("the simulation agrees with the exact integration when the rank is 2", {
+  skip_if_not_installed("patrick")
 
+  # Five estimates that are linear in two coefficients
+  X <- cbind(1, c(-1, 0, .5, 1, 3))
+  L <- .corr_factor(cov2cor(X %*% matrix(c(1, .3, .3, .5), 2L) %*% t(X)))
+
+  expect_identical(ncol(L), 2L)
+
+  patrick::with_parameters_test_that("df = {df}", {
+    lower <- .q_t(.025, df, lower.tail = FALSE)
+    upper <- .q_t(.005, df, lower.tail = FALSE)
+
+    set.seed(1234)
+    expect_equal(.sim_crit(.05, L, df, lower, upper),
+                 .r2_crit(.05, L, df, lower, upper),
+                 tolerance = 2e-4)
+
+    u <- c(1, 2.5, 4, 6)
+
+    set.seed(1234)
+    expect_equal(.sim_tail(u, L, df)$p,
+                 vapply(u, .r2_tail, numeric(1L), h = .r2_half_gaps(L), df = df),
+                 tolerance = 2e-3)
+  }, .cases = data.frame(df = c(Inf, 10, 2.5)))
+})
+
+test_that("quasi-random directions are used when a few eigenvalues dominate", {
+  # A curve of rank 25 at 100 points, whose eigenvalues decay quickly
+  X <- cbind(1, poly(seq(0, 1, length.out = 100L), 24L))
+  B <- diag(.5^(0:24))
+  L_curve <- .corr_factor(cov2cor(X %*% B %*% t(X)))
+
+  expect_gt(ncol(L_curve), .sim_tail_max_rank)
+  expect_true(.use_qmc(L_curve))
+
+  # Independent estimates, whose dimensions all matter equally
+  expect_true(.use_qmc(.corr_factor(diag(30L))))
+  expect_false(.use_qmc(.corr_factor(diag(40L))))
+
+  # Highly correlated estimates of full rank
+  expect_true(.use_qmc(.corr_factor(matrix(.5, 60L, 60L) + diag(.5, 60L))))
+
+  # The Halton sequence has one prime base per dimension
+  expect_identical(.qmc_primes[1:6], c(2L, 3L, 5L, 7L, 11L, 13L))
+  expect_identical(.qmc_primes[.qmc_max_rank], 719L)
+})
+
+test_that("non-integer degrees of freedom are not rounded", {
   V <- matrix(c(1, .5, .2,
                 .5, 1, .3,
                 .2, .3, 1), 3L)
 
-  # With finite df, the simulation is used even for a few estimates
   set.seed(1234)
   crit <- attr(simultaneous_ci(1:3, V, df = 10), "crit")
 
-  set.seed(4321)
-  q <- mvtnorm::qmvt(.95, tail = "both.tails", df = 10, corr = V)$quantile
-
-  expect_equal(crit, q, tolerance = 2e-3)
-
-  # Non-integer degrees of freedom are rounded down
+  # Non-integer degrees of freedom are used as they are rather than rounded
+  # down: with the same simulated directions, the critical value is smaller
+  # than that of the whole number below
   set.seed(1234)
-  expect_equal(attr(simultaneous_ci(1:3, V, df = 10.7), "crit"), crit)
+  crit_frac <- attr(simultaneous_ci(1:3, V, df = 10.7), "crit")
+
+  expect_lt(crit_frac, crit - 1e-4)
+  expect_gt(crit_frac, qt(.975, 10.7))
 })
 
 test_that("perfectly correlated estimates give the pointwise critical value", {
@@ -142,7 +183,7 @@ test_that("Wald p-values with a singular covariance matrix match brute force", {
 test_that("Wald p-values invert the intervals", {
   skip_if_not_installed("patrick")
 
-  # Full rank uses mvtnorm; singular uses the simulation
+  # Both use the simulation for the p-values
   patrick::with_parameters_test_that("covariance matrix:", {
     est <- c(1, 2, 3)
 
@@ -271,35 +312,122 @@ test_that("degrees of freedom below 1 are not rounded up", {
   expect_true(all(p >= 2 * pt(-c(100, 300), .5)))
 })
 
-test_that("the simulation is used for p-values of more than a few estimates", {
-  # The simulation, starting small so that it must add draws, agrees with the
-  # Sidak p-values for independent estimates
-  local_mocked_bindings(.pmvt_tail = function(...) stop("mvtnorm::pmvt() used"),
-                        .sim_start_p = 2000)
+test_that("simulated Wald p-values match the Sidak values for independent estimates", {
+  skip_if_not_installed("patrick")
 
-  k <- 12L
-  z <- c(1.5, 2.5, 3, rep(0, k - 3L))
+  # The last statistic is far from the null: its p-value is simulated with
+  # rank 12 and set to its Bonferroni bound with rank 15
+  patrick::with_parameters_test_that("k = {k}", {
+    z <- c(1.5, 2.5, 3, 6, rep(0, k - 4L))
 
-  set.seed(1234)
-  p <- simultaneous_p_value(z, diag(k))
+    set.seed(1234)
+    p <- simultaneous_p_value(z, diag(k))
 
-  sidak <- 1 - (1 - 2 * pnorm(-abs(z)))^k
+    sidak <- -expm1(k * log1p(-2 * pnorm(-abs(z))))
 
-  expect_lt(max(abs(p - sidak)), 2e-3)
+    expect_equal(p[1:4], sidak[1:4], tolerance = tol)
+  }, .cases = data.frame(k = c(12L, 15L), tol = c(.02, .02)))
 })
 
-test_that("the simulation is used when mvtnorm fails", {
-  local_mocked_bindings(qmvt = function(...) stop("failed"),
-                        pmvt = function(...) stop("failed"),
-                        .package = "mvtnorm")
+# P(max_j |Z_j| >= u) for `k` standard normal variables with common
+# correlation `rho`, by one-dimensional numerical integration
+equicor_tail <- function(u, k, rho) {
+  f <- function(x) {
+    inside <- pnorm((u - sqrt(rho) * x) / sqrt(1 - rho)) -
+      pnorm((-u - sqrt(rho) * x) / sqrt(1 - rho))
 
-  set.seed(1234)
-  ci <- simultaneous_ci(rep(0, 3), vcov = diag(3))
-  p <- simultaneous_p_value(c(2.5, 0, 0), vcov = diag(3))
+    dnorm(x) * (1 - inside^k)
+  }
 
-  expect_equal(attr(ci, "crit"), qnorm(1 - (1 - .95^(1 / 3)) / 2),
-               tolerance = 1e-3)
-  expect_equal(p[[1L]], 1 - (1 - 2 * pnorm(-2.5))^3, tolerance = 1e-2)
+  integrate(f, -10, 10, rel.tol = 1e-10, subdivisions = 1000L)$value
+}
+
+test_that("Wald critical values at high confidence levels are accurate", {
+  skip_if_not_installed("patrick")
+
+  # The tail probability at the critical value is compared with the one
+  # requested
+  patrick::with_parameters_test_that("k = {k}", {
+    V <- matrix(.9, k, k) + diag(.1, k)
+
+    set.seed(1234)
+    crit <- attr(simultaneous_ci(rep(0, k), V, conf_level = .9999), "crit")
+
+    expect_equal(equicor_tail(crit, k, .9), 1e-4, tolerance = tol)
+  }, .cases = data.frame(k = c(2L, 3L, 8L), tol = c(1e-8, .01, .05)))
+})
+
+test_that("with two estimates, Wald p-values and intervals correspond exactly", {
+  V <- matrix(c(1, .6, .6, 1), 2L)
+
+  ci <- simultaneous_ci(c(1, 2), V, df = 7, conf_level = .9)
+
+  expect_equal(unname(simultaneous_p_value(c(1, 2), V, df = 7,
+                                           null = ci[, "conf.low"])),
+               c(.1, .1), tolerance = 1e-7)
+
+  # No random numbers are used
+  expect_identical(simultaneous_ci(c(1, 2), V, df = 7, conf_level = .9), ci)
+})
+
+test_that("small Wald p-values of highly correlated estimates are accurate", {
+  skip_if_not_installed("patrick")
+
+  patrick::with_parameters_test_that("k = {k}", {
+    V <- matrix(.9, k, k) + diag(.1, k)
+    z <- c(4, 3, rep(0, k - 2L))
+
+    set.seed(1234)
+    p <- simultaneous_p_value(z, V)
+
+    expect_equal(p[1:2], c(equicor_tail(4, k, .9), equicor_tail(3, k, .9)),
+                 tolerance = tol)
+  }, .cases = data.frame(k = c(2L, 3L, 10L), tol = c(1e-8, .005, .05)))
+})
+
+test_that("Wald p-values accept non-integer and very large df", {
+  V <- matrix(c(1, .5, .5, 1), 2L)
+  z <- c(2, 1)
+
+  expect_no_warning(p_big <- simultaneous_p_value(z, V, df = 2^31))
+  expect_equal(p_big, simultaneous_p_value(z, V), tolerance = 1e-6)
+
+  # Strictly between the p-values at the whole numbers on either side
+  p_frac <- simultaneous_p_value(z, V, df = 3.5)
+
+  expect_true(all(p_frac < simultaneous_p_value(z, V, df = 3)))
+  expect_true(all(p_frac > simultaneous_p_value(z, V, df = 4)))
+})
+
+test_that("the exact integration with rank 2 handles many estimates and extreme statistics", {
+  # 200 estimates along a line, so the rank is 2
+  X <- cbind(1, seq(-1, 2, length.out = 200L))
+  V <- X %*% matrix(c(1, .3, .3, .5), 2L) %*% t(X)
+  se <- sqrt(diag(V))
+
+  ci <- simultaneous_ci(rep(0, 200L), V, conf_level = .9)
+  crit <- attr(ci, "crit")
+
+  expect_gt(crit, qnorm(.95))
+  expect_lt(crit, qnorm(1 - .05 / 200))
+
+  # No random numbers are used, and the p-value at the critical value is
+  # 1 - conf_level
+  expect_identical(simultaneous_ci(rep(0, 200L), V, conf_level = .9), ci)
+  expect_equal(simultaneous_p_value(crit * se, V)[[1L]], .1, tolerance = 1e-9)
+
+  # Far from the null, the p-value stays between its bounds
+  p <- simultaneous_p_value(c(8, 30, 50) * se[1:3], V[1:3, 1:3])
+
+  expect_true(all(p >= 2 * pnorm(-c(8, 30, 50))))
+  expect_true(all(p <= 3 * 2 * pnorm(-c(8, 30, 50))))
+})
+
+test_that("Wald output is named by the row names of vcov when it has no column names", {
+  V <- diag(2)
+  rownames(V) <- c("a", "b")
+
+  expect_named(simultaneous_p_value(1:2, V, simultaneous = FALSE), c("a", "b"))
 })
 
 test_that("the simulated critical value is kept between its bounds", {

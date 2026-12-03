@@ -254,3 +254,39 @@ test_that("columns on very different scales are all included in percentile infer
   expect_gt(attr(ci, "pointwise_level"), .95)
   expect_gte(n_inside(draws, ci), ceiling(.95 * nrow(draws)))
 })
+
+test_that("nulls on the endpoints of a percentile band are inside it for every type", {
+  skip_if_not_installed("patrick")
+
+  # The numbers of the draws are multiples of 1/24. For type 8 they were once
+  # left a rounding error apart, which split ties between draws and gave a
+  # null on an endpoint a p-value below 1 - conf_level.
+  patrick::with_parameters_test_that("type = {type}, R = {R}", {
+    set.seed(1234)
+    draws <- matrix(rnorm(3 * R), ncol = 3L)
+
+    nums <- .make_spec(draws = draws, quantile_type = type)$perc$nums
+    expect_identical(24 * nums, round(24 * nums))
+
+    ci <- simultaneous_ci(draws = draws, quantile_type = type)
+
+    # The calibration binds, so each endpoint is a draw
+    expect_gt(attr(ci, "pointwise_level"), .95)
+    expect_gte(n_inside(draws, ci), ceiling(.95 * R))
+
+    for (side in c("conf.low", "conf.high")) {
+      p <- simultaneous_p_value(draws = draws, null = ci[, side],
+                                quantile_type = type)
+      p0 <- simultaneous_p_value(draws = draws, null = ci[, side],
+                                 quantile_type = type, simultaneous = FALSE)
+
+      expect_true(all(p > .05))
+
+      # A pointwise p-value of 0 is the documented exception
+      if (all(p0 > 0)) {
+        expect_identical(calibrate_p_value(p0, draws = draws,
+                                           quantile_type = type), p)
+      }
+    }
+  }, .cases = expand.grid(type = 4:9, R = c(101L, 2000L)))
+})

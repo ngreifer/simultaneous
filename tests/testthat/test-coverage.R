@@ -4,6 +4,11 @@
 # true null at most at rate alpha.
 
 test_that("Wald sup-t bands have nominal simultaneous coverage", {
+  # The replications are drawn using the eigenvectors of a singular matrix,
+  # which differ between LAPACK builds, so the seed does not fix them across
+  # platforms and the comparison can fail by chance
+  skip_on_cran()
+
   cs <- curve_setup(30L)
   theta <- cs$est
   se <- sqrt(diag(cs$V))
@@ -24,6 +29,11 @@ test_that("Wald sup-t bands have nominal simultaneous coverage", {
 })
 
 test_that("Wald sup-t bands with finite df have nominal simultaneous coverage", {
+  # The replications are drawn using the eigenvectors of a singular matrix,
+  # which differ between LAPACK builds, so the seed does not fix them across
+  # platforms and the comparison can fail by chance
+  skip_on_cran()
+
   cs <- curve_setup(30L)
   theta <- cs$est
   se <- sqrt(diag(cs$V))
@@ -41,6 +51,11 @@ test_that("Wald sup-t bands with finite df have nominal simultaneous coverage", 
 })
 
 test_that("percentile bands from draws contain new draws at the nominal rate", {
+  # The replications are drawn using the eigenvectors of a singular matrix,
+  # which differ between LAPACK builds, so the seed does not fix them across
+  # platforms and the comparison can fail by chance
+  skip_on_cran()
+
   cs <- curve_setup(30L)
 
   set.seed(1234)

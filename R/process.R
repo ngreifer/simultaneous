@@ -31,7 +31,11 @@
 .process_estimate <- function(estimate) {
   arg::arg_numeric(estimate)
 
-  if (is.matrix(estimate)) {
+  if (!is_null(dim(estimate))) {
+    if (sum(dim(estimate) > 1L) > 1L) {
+      arg::err("{.arg estimate} must be a vector or a matrix with a single row or column")
+    }
+
     estimate <- drop(estimate)
   }
 
@@ -182,7 +186,8 @@
     k <- nrow(vcov)
   }
 
-  nms <- names(estimate) %or% colnames(draws) %or% colnames(vcov)
+  nms <- names(estimate) %or% colnames(draws) %or% colnames(vcov) %or%
+    rownames(vcov)
 
   spec <- list(method = method,
                k = k,

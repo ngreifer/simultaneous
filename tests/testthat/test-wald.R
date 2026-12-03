@@ -4,6 +4,9 @@ test_that("Wald critical value matches the Sidak value for independent estimates
   # k = 3 uses mvtnorm::qmvt(); k = 15 is above .mvt_max_dim and uses the
   # simulation, whose standard error is about .001
   patrick::with_parameters_test_that("k = {k}", {
+    # The simulation is slow to reach this accuracy
+    if (k > .mvt_max_dim) skip_on_cran()
+
     set.seed(1234)
     ci <- simultaneous_ci(rep(0, k), vcov = diag(k))
 
@@ -14,6 +17,9 @@ test_that("Wald critical value matches the Sidak value for independent estimates
 })
 
 test_that("Wald critical value with a singular covariance matrix matches brute force", {
+  # Slow; the brute-force comparison uses 2e5 draws
+  skip_on_cran()
+
   cs <- curve_setup(40L)
 
   # Rank 5 of 40
@@ -32,6 +38,9 @@ test_that("Wald critical value with a singular covariance matrix matches brute f
 })
 
 test_that("Wald critical value with finite df matches mvtnorm::qmvt()", {
+  # Slow; the simulation and mvtnorm::qmvt() are both slower with finite df
+  skip_on_cran()
+
   V <- matrix(c(1, .5, .2,
                 .5, 1, .3,
                 .2, .3, 1), 3L)
@@ -109,6 +118,9 @@ test_that("simultaneous Wald p-values are between pointwise and Bonferroni and m
 })
 
 test_that("Wald p-values with a singular covariance matrix match brute force", {
+  # Slow; the brute-force comparison uses 2e5 draws
+  skip_on_cran()
+
   cs <- curve_setup(30L)
 
   se <- sqrt(diag(cs$V))

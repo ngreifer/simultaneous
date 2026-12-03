@@ -53,6 +53,9 @@ test_that("percentile bands from draws contain new draws at the nominal rate", {
 })
 
 test_that("simultaneous percentile p-values control the familywise error rate", {
+  # Slow; 300 replications
+  skip_on_cran()
+
   cs <- curve_setup(10L)
   theta <- cs$est
   reps <- 300L

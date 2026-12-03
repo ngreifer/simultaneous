@@ -5,6 +5,9 @@
 
 <!-- badges: start -->
 
+<!-- [![CRAN status](https://www.r-pkg.org/badges/version/simultaneous?color=E23D80)](https://CRAN.R-project.org/package=simultaneous) -->
+
+[![CRAN_Downloads_Badge](https://cranlogs.r-pkg.org/badges/simultaneous?color=E23D80)](https://cran.r-project.org/package=simultaneous)
 <!-- badges: end -->
 
 ## Overview

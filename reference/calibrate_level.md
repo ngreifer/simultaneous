@@ -63,14 +63,13 @@ calibrate_p_value(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom above 1 are
-  rounded down for simultaneous inference, which is conservative.
-  Ignored with `method = "perc"`.
+  normal distribution. Any positive value is allowed, including
+  non-integer values. Ignored with `method = "perc"`.
 
 - quantile_type:
 
   the type of sample quantile used to compute percentile intervals with
-  `method = "perc"`, passed to the `type` argument of
+  `method = "perc"`, numbered as in the `type` argument of
   [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html).
   Allowable options include the integers from 4 to 9, which correspond
   to the continuous sample quantiles described in
@@ -118,12 +117,11 @@ quantile function than
 produce the same simultaneous intervals when supplied with that level.
 `calibrate_level()` returns this level. With `method = "wald"`, it is
 \\1 - 2P(T \> c)\\, where \\c\\ is the sup-t critical value and \\T\\
-has a t distribution with `df` degrees of freedom (rounded down when
-above 1, as for the critical value) or a standard normal distribution;
-Wald intervals computed at this level are the simultaneous ones. With
-`method = "perc"`, it is \\1 - 2\zeta\\, where \\\zeta\\ is the
-calibrated tail probability; equal-tailed percentile intervals computed
-at this level using
+has a t distribution with `df` degrees of freedom or a standard normal
+distribution; Wald intervals computed at this level are the simultaneous
+ones. With `method = "perc"`, it is \\1 - 2\zeta\\, where \\\zeta\\ is
+the calibrated tail probability; equal-tailed percentile intervals
+computed at this level using
 [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html) with
 `type = quantile_type` are the simultaneous ones, and the level is
 increased by a negligible amount (on the order of `1e-15`) so that the

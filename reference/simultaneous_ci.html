@@ -87,11 +87,11 @@
 
 
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p><code>numeric</code>; the degrees of freedom of the multivariate t distribution used with <code>method = "wald"</code>. Default is <code>Inf</code> to use the multivariate normal distribution. Non-integer degrees of freedom above 1 are rounded down for simultaneous inference, which is conservative. Ignored with <code>method = "perc"</code>.</p></dd>
+<dd><p><code>numeric</code>; the degrees of freedom of the multivariate t distribution used with <code>method = "wald"</code>. Default is <code>Inf</code> to use the multivariate normal distribution. Any positive value is allowed, including non-integer values. Ignored with <code>method = "perc"</code>.</p></dd>
 
 
 <dt id="arg-quantile-type">quantile_type<a class="anchor" aria-label="anchor" href="#arg-quantile-type"></a></dt>
-<dd><p>the type of sample quantile used to compute percentile intervals with <code>method = "perc"</code>, passed to the <code>type</code> argument of <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">stats::quantile()</a></code>. Allowable options include the integers from 4 to 9, which correspond to the continuous sample quantiles described in <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">stats::quantile()</a></code>. Default is 7, the default of <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code>. Ignored with <code>method = "wald"</code>. See <code><a href="calibrate_level.html">calibrate_level()</a></code> for using other quantile functions, which require only that the quantile function equal the order statistics of the draws at the same probabilities as one of these types.</p></dd>
+<dd><p>the type of sample quantile used to compute percentile intervals with <code>method = "perc"</code>, numbered as in the <code>type</code> argument of <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">stats::quantile()</a></code>. Allowable options include the integers from 4 to 9, which correspond to the continuous sample quantiles described in <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">stats::quantile()</a></code>. Default is 7, the default of <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code>. Ignored with <code>method = "wald"</code>. See <code><a href="calibrate_level.html">calibrate_level()</a></code> for using other quantile functions, which require only that the quantile function equal the order statistics of the draws at the same probabilities as one of these types.</p></dd>
 
 
 <dt id="arg-simultaneous">simultaneous<a class="anchor" aria-label="anchor" href="#arg-simultaneous"></a></dt>
@@ -118,7 +118,7 @@
 
 
 <p>With <code>method = "wald"</code>, the intervals are \(\hat{\theta}_j \pm c \hat{\sigma}_j\), where \(\hat{\theta}_j\) is the estimate, \(\hat{\sigma}_j\) is its standard error (the square root of the corresponding diagonal entry of <code>vcov</code>), and \(c\) is the critical value. For the simultaneous intervals, \(c\) is the <code>conf_level</code> quantile of \(\max_j |T_j|\), where \(T\) has a multivariate t distribution with <code>df</code> degrees of freedom (or a multivariate normal distribution when <code>df = Inf</code>) and the correlation matrix of the estimates; this is the plug-in sup-t band of Montiel Olea and Plagborg-Møller (2019, Algorithm 1). For the pointwise intervals, \(c\) is the usual t or standard normal quantile.</p>
-<p>When <code>df = Inf</code>, there are 10 or fewer estimates, and their correlation matrix has full rank, the critical value is computed using <code><a href="https://rdrr.io/pkg/mvtnorm/man/qmvt.html" class="external-link">mvtnorm::qmvt()</a></code> (Genz &amp; Bretz, 2009). Otherwise, including whenever the correlation matrix is singular, it is computed by simulating the maximum of the absolute test statistics from a factor of the correlation matrix, integrating over the length of the multivariate t vector analytically and simulating only its direction, with enough draws that the Monte Carlo standard error of the critical value is about .001. Both approaches use random numbers, so the critical value can differ slightly between calls; use <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> for reproducible results.</p>
+<p>The critical value is computed from a factor of the correlation matrix, which can be singular, by integrating over the length of the multivariate t vector analytically and averaging over its direction. When the correlation matrix has rank 2 (e.g., with two estimates that are not perfectly correlated, or with any number of estimates that are linear in two coefficients), the average is computed exactly by numerical integration. Otherwise, it is computed by simulating directions, with enough of them that the Monte Carlo standard error of the critical value is at most about .001. Quasi-random directions are used when a few eigenvalues of the correlation matrix account for most of their sum, as is typical for a few estimates, for highly correlated estimates, and for estimates along a curve; this makes the error smaller than the stated one (typically below .0002 for three estimates) or the computation faster. The simulation uses random numbers, so the critical value can differ slightly between calls; use <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> for reproducible results.</p>
 </div>
 
 <div class="section">
@@ -132,16 +132,15 @@
 <h3 id="estimates-with-no-variance">Estimates with no variance<a class="anchor" aria-label="anchor" href="#estimates-with-no-variance"></a></h3>
 
 
-<p>Estimates with no variance (e.g., a contrast between a point on a curve and itself) cannot contribute to the coverage of the band and are excluded from the computation of the critical value or tail probability; their intervals contain only the estimate itself (with <code>method = "perc"</code>, only the value of the draws). An estimate is considered to have no variance when its standard error is at most <code>sqrt(.Machine$double.eps)</code> (about <code>1.5e-8</code>) times the largest standard error or, with <code>method = "perc"</code>, when the range of its draws is at most <code>sqrt(.Machine$double.eps)</code> times the largest range among the columns of <code>draws</code>. Because these criteria compare the estimates to each other, estimates on very different scales (e.g., a cost in dollars and a risk difference) are all included unless their standard errors or ranges differ by a factor of about \(10^8\), in which case the estimates should be rescaled. When only one estimate varies, the simultaneous and pointwise intervals are the same.</p>
+<p>Estimates with no variance (e.g., a contrast between a point on a curve and itself) cannot contribute to the coverage of the band and are excluded from the computation of the critical value or tail probability; their intervals contain only the estimate itself (with <code>method = "perc"</code>, only the value of the draws). An estimate is considered to have no variance when its standard error is at most <code>sqrt(.Machine$double.eps)</code> (about <code>1.5e-8</code>) times the largest standard error or, with <code>method = "perc"</code>, when the range of its draws is at most <code>sqrt(.Machine$double.eps)</code> times the largest range among the columns of <code>draws</code>. Because these criteria compare the estimates to each other, estimates on very different scales (e.g., a cost in dollars and a risk difference) are all included unless their standard errors or ranges differ by a factor of about \(10^8\), in which case the estimates should be rescaled. When only one estimate varies, the simultaneous and pointwise intervals are the same; in particular, a percentile interval for a single estimate is the usual one and is not calibrated to contain a given proportion of the draws.</p>
 <p>To compute the p-values that correspond to these intervals, use <code><a href="simultaneous_p_value.html">simultaneous_p_value()</a></code>. To compute intervals in another way (e.g., using a different quantile function) at a calibrated level, use <code><a href="calibrate_level.html">calibrate_level()</a></code>.</p>
 </div>
 
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Genz, A., &amp; Bretz, F. (2009). <em>Computation of Multivariate Normal and t Probabilities</em>. Springer-Verlag.</p>
-<p>Montiel Olea, J. L., &amp; Plagborg-Møller, M. (2019). Simultaneous confidence bands: Theory, implementation, and an application to SVARs. <em>Journal of Applied Econometrics</em>, 34(1), 1–17. <a href="https://doi.org/10.1002/jae.2656" class="external-link">doi:10.1002/jae.2656</a></p>
-<p>Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R., &amp; Edwards, J. K. (2026). Confidence regions for multiple outcomes, effect modifiers, and other multiple comparisons. <em>American Journal of Epidemiology</em>, kwag174. <a href="https://doi.org/10.1093/aje/kwag174" class="external-link">doi:10.1093/aje/kwag174</a></p>
+    <p>Montiel Olea, J. L., &amp; Plagborg-Møller, M. (2019). Simultaneous confidence bands: Theory, implementation, and an application to SVARs. <em>Journal of Applied Econometrics</em>, 34(1), 1–17. <a href="https://doi.org/10.1002/jae.2656" class="external-link">doi:10.1002/jae.2656</a></p>
+<p>Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R., &amp; Edwards, J. K. (2026). Confidence regions for multiple outcomes, effect modifiers, and other multiple comparisons. <em>American Journal of Epidemiology</em>, 195(11), 2768–2774. <a href="https://doi.org/10.1093/aje/kwag174" class="external-link">doi:10.1093/aje/kwag174</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -168,29 +167,29 @@
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">simultaneous_ci</span><span class="op">(</span><span class="va">est</span>, vcov <span class="op">=</span> <span class="va">V</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  25.725610  35.27070</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  24.723930  31.29359</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  23.113346  28.58529</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  21.382362  26.59748</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  19.946437  24.85490</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  18.912944  23.19038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  18.183795  21.64220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  17.487273  20.42226</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  16.491811  19.80233</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 15.247753  19.67225</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 14.011858  19.71546</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 12.940827  19.71546</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13 12.109764  19.53733</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 11.525016  19.11492</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15 11.063954  18.51105</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16 10.319621  18.07288</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17  8.588329  18.44428</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  25.724492  35.27182</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  24.723160  31.29436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  23.112705  28.58593</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  21.381751  26.59809</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  19.945862  24.85548</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  18.912443  23.19088</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  18.183390  21.64260</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  17.486929  20.42260</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  16.491423  19.80271</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 15.247235  19.67277</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 14.011190  19.71613</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 12.940033  19.71625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 12.108894  19.53820</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 11.524127  19.11581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 11.063081  18.51192</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 10.318713  18.07378</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17  8.587175  18.44543</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"conf_level")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"pointwise_level")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9920671</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9920799</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"crit")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.867349</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.86802</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">simultaneous_ci</span><span class="op">(</span><span class="va">est</span>, vcov <span class="op">=</span> <span class="va">V</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                simultaneous <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
@@ -229,23 +228,23 @@
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">simultaneous_ci</span><span class="op">(</span><span class="va">est</span>, draws <span class="op">=</span> <span class="va">draws</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  26.095050  34.77812</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  25.066156  31.12943</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  23.469972  28.44934</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  21.528601  26.46198</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  20.019829  24.69732</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  18.968041  23.02378</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  18.244573  21.47919</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  17.623132  20.29621</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  16.557057  19.59364</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 15.298662  19.43105</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 14.116202  19.41381</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 13.164659  19.44466</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13 12.403705  19.27270</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 11.775601  18.86104</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15 11.400916  18.21117</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16 10.807108  17.64509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17  8.946539  18.33617</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  26.241570  35.01012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  24.994221  31.06186</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  23.103237  28.40342</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  21.514534  26.53685</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  20.149242  24.84355</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  19.065850  23.13086</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  18.311789  21.57505</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  17.548954  20.34427</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  16.587267  19.72596</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 15.356705  19.49165</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 14.155426  19.48620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 13.160463  19.52010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 12.317502  19.33534</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 11.736284  18.89417</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 11.178125  18.21931</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 10.713414  17.76035</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17  8.837575  17.95824</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"conf_level")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"pointwise_level")</span>

@@ -119,7 +119,7 @@
 <span></span>
 <span><span class="co"># Simultaneous critical value</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">band</span>, <span class="st">"crit"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 2.8827</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 2.884037</span></span></code></pre></div>
 <p>The simultaneous band multiplies each standard error by 2.88 rather than by 2.05, the critical value of the pointwise intervals. It is wider than the pointwise band, but far narrower than a Bonferroni band for 41 estimates, which would use 3.61, because the predictions at nearby weights are highly correlated.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="st"><a href="https://ggplot2.tidyverse.org" class="external-link">"ggplot2"</a></span><span class="op">)</span></span>
@@ -148,23 +148,23 @@
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">boot_band</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   conf.low conf.high</span></span>
-<span><span class="co">#&gt; 1 26.14698  41.10302</span></span>
-<span><span class="co">#&gt; 2 25.81675  38.27950</span></span>
-<span><span class="co">#&gt; 3 25.20520  35.59993</span></span>
-<span><span class="co">#&gt; 4 24.48946  33.28181</span></span>
-<span><span class="co">#&gt; 5 23.81313  31.27547</span></span>
-<span><span class="co">#&gt; 6 23.15684  29.63543</span></span>
+<span><span class="co">#&gt; 1 26.47784  40.00223</span></span>
+<span><span class="co">#&gt; 2 26.12198  37.45392</span></span>
+<span><span class="co">#&gt; 3 25.37549  34.86510</span></span>
+<span><span class="co">#&gt; 4 24.35597  32.73889</span></span>
+<span><span class="co">#&gt; 5 23.49601  31.30730</span></span>
+<span><span class="co">#&gt; 6 22.85216  29.71772</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">boot_band</span>, <span class="st">"pointwise_level"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.993994</span></span>
+<span><span class="co">#&gt; [1] 0.98999</span></span>
 <span></span>
 <span><span class="co"># The proportion of bootstrap draws inside the band</span></span>
 <span><span class="va">inside</span> <span class="op">&lt;-</span> <span class="va">boot_est</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">boot_band</span><span class="op">[</span>, <span class="st">"conf.low"</span><span class="op">]</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">boot_est</span><span class="op">)</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="va">boot_est</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">boot_band</span><span class="op">[</span>, <span class="st">"conf.high"</span><span class="op">]</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">boot_est</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">inside</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">boot_est</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.954</span></span></code></pre></div>
-<p>Each interval is a percentile interval at the 99.4% level, and together they contain 95.4% of the bootstrap draws. The band is the narrowest one containing at least 95% of the draws; it contains slightly more here because several draws reach its edges at the same tail probability, so any narrower band would exclude all of them at once. The calibration is computed exactly from the ranks of the draws, so no search or random numbers are involved.</p>
+<span><span class="co">#&gt; [1] 0.95</span></span></code></pre></div>
+<p>Each interval is a percentile interval at the 99% level, and together they contain 95% of the bootstrap draws. The band is the narrowest one containing at least 95% of the draws; it contains slightly more here because several draws reach its edges at the same tail probability, so any narrower band would exclude all of them at once. The calibration is computed exactly from the ranks of the draws, so no search or random numbers are involved.</p>
 </div>
 <div class="section level3">
 <h3 id="simultaneous-p-values">Simultaneous p-values<a class="anchor" aria-label="anchor" href="#simultaneous-p-values"></a>
@@ -188,7 +188,7 @@
 <span><span class="fu"><a href="reference/simultaneous_p_value.html">simultaneous_p_value</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>, vcov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>                     df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          wt          hp        qsec          am        gear </span></span>
-<span><span class="co">#&gt; 0.008799074 0.612935015 0.289722590 0.415531579 0.999796120</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.008867346 0.613050171 0.289915622 0.415683049 0.999795831</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="calibrating-intervals-and-p-values-computed-elsewhere">Calibrating intervals and p-values computed elsewhere<a class="anchor" aria-label="anchor" href="#calibrating-intervals-and-p-values-computed-elsewhere"></a>
@@ -200,17 +200,17 @@
 <span></span>
 <span><span class="va">level</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calibrate_level.html">calibrate_level</a></span><span class="op">(</span><span class="fl">.95</span>, vcov <span class="op">=</span> <span class="va">V2</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">level</span></span>
-<span><span class="co">#&gt; [1] 0.9875901</span></span>
+<span><span class="co">#&gt; [1] 0.9875493</span></span>
 <span><span class="co">#&gt; attr(,"crit")</span></span>
-<span><span class="co">#&gt; [1] 2.686697</span></span>
+<span><span class="co">#&gt; [1] 2.685289</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit2</span>, level <span class="op">=</span> <span class="va">level</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;           0.62 %     99.38 %</span></span>
-<span><span class="co">#&gt; wt   -5.71039733 -0.69018428</span></span>
-<span><span class="co">#&gt; hp   -0.05822433  0.02170364</span></span>
-<span><span class="co">#&gt; qsec -0.40934366  2.01167563</span></span>
-<span><span class="co">#&gt; am   -2.04486538  7.53731286</span></span>
-<span><span class="co">#&gt; gear -2.60335676  2.94802827</span></span></code></pre></div>
+<span><span class="co">#&gt;          0.623 %   99.377 %</span></span>
+<span><span class="co">#&gt; wt   -5.70908221 -0.6914994</span></span>
+<span><span class="co">#&gt; hp   -0.05820339  0.0216827</span></span>
+<span><span class="co">#&gt; qsec -0.40870944  2.0110414</span></span>
+<span><span class="co">#&gt; am   -2.04235519  7.5348027</span></span>
+<span><span class="co">#&gt; gear -2.60190249  2.9465740</span></span></code></pre></div>
 <p>Each interval is a pointwise 98.8% interval, and together they contain all five coefficients with 95% confidence. These are the intervals <code><a href="reference/simultaneous_ci.html">simultaneous_ci()</a></code> computes, up to Monte Carlo error in the critical value. Note that <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> labels the columns with the pointwise level rather than the simultaneous one.</p>
 <p>Similarly, below we convert the pointwise p-values reported by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> into simultaneous ones. The pointwise p-values must be the ones that invert the pointwise intervals, so we supply the same covariance matrix and degrees of freedom used to compute them.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -218,15 +218,15 @@
 <span></span>
 <span><span class="va">p_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calibrate_level.html">calibrate_p_value</a></span><span class="op">(</span><span class="va">p_lm</span>, vcov <span class="op">=</span> <span class="va">V2</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">p_sim</span></span>
-<span><span class="co">#&gt;          wt          hp        qsec          am        gear </span></span>
-<span><span class="co">#&gt; 0.008823941 0.612933841 0.289764511 0.415536569 0.999795889</span></span></code></pre></div>
+<span><span class="co">#&gt;         wt         hp       qsec         am       gear </span></span>
+<span><span class="co">#&gt; 0.00885519 0.61301695 0.28981668 0.41560207 0.99979562</span></span></code></pre></div>
 <p>The coefficient on <code>wt</code>, for example, has a pointwise p-value of 0.002 and a simultaneous p-value of 0.009, so it remains significant at the .05 level after accounting for the five tests. These are the simultaneous p-values computed with <code><a href="reference/simultaneous_p_value.html">simultaneous_p_value()</a></code> above, again up to Monte Carlo error.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="computational-details">Computational Details<a class="anchor" aria-label="anchor" href="#computational-details"></a>
 </h2>
-<p>With a covariance matrix, the critical value is the quantile of the maximum of the absolute values of a multivariate t (or normal) vector with the correlation matrix of the estimates. For a few estimates with a full-rank correlation matrix and the normal distribution, it is computed using <em>mvtnorm</em> (<a href="#ref-genzComputationMultivariateNormal2009">Genz and Bretz 2009</a>). Otherwise, including whenever the correlation matrix is singular, it is computed by simulating only the direction of the vector from a factor of the correlation matrix and integrating over its length analytically, which is much faster and more accurate than simulating the vector itself, with enough draws that the Monte Carlo standard error of the critical value is about .001. Because random numbers are used, <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> should be called for reproducible results.</p>
+<p>With a covariance matrix, the critical value is the quantile of the maximum of the absolute values of a multivariate t (or normal) vector with the correlation matrix of the estimates. It is computed from a factor of the correlation matrix, which can be singular, by integrating over the length of the vector analytically and averaging over its direction, which is much faster and more accurate than simulating the vector itself. When the correlation matrix has rank 2, the average is computed exactly by numerical integration. Otherwise, directions are simulated (quasi-randomly when a few eigenvalues of the correlation matrix dominate, as for estimates along a curve), with enough of them that the Monte Carlo standard error of the critical value is at most about .001. Because the simulation uses random numbers, <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> should be called for reproducible results.</p>
 <p>With draws, no random numbers are used. The tail probability of the percentile intervals is found exactly from two ranks per estimate and one partial sort rather than by bisection, and it is never larger than the pointwise one, so the simultaneous intervals are never narrower than the pointwise ones. The continuous sample quantiles of <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code> (types 4 to 9) are supported.</p>
 </div>
 <div class="section level2">
@@ -244,9 +244,6 @@
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
-<div id="ref-genzComputationMultivariateNormal2009" class="csl-entry">
-Genz, Alan, and Frank Bretz. 2009. <em>Computation of Multivariate Normal and t Probabilities</em>. Lecture Notes in Statistics. Springer-Verlag.
-</div>
 <div id="ref-hothornSimultaneousInferenceGeneral2008" class="csl-entry">
 Hothorn, Torsten, Frank Bretz, and Peter Westfall. 2008. “Simultaneous Inference in General Parametric Models.” <em>Biometrical Journal</em> 50 (3): 346–63. <a href="https://doi.org/10.1002/bimj.200810425" class="external-link uri">https://doi.org/10.1002/bimj.200810425</a>.
 </div>
@@ -254,7 +251,7 @@ Hothorn, Torsten, Frank Bretz, and Peter Westfall. 2008. “Simultaneous Inferen
 Montiel Olea, José Luis, and Mikkel Plagborg-Møller. 2019. “Simultaneous Confidence Bands: Theory, Implementation, and an Application to SVARs.” <em>Journal of Applied Econometrics</em> 34 (1): 1–17. <a href="https://doi.org/10.1002/jae.2656" class="external-link uri">https://doi.org/10.1002/jae.2656</a>.
 </div>
 <div id="ref-zivichConfidenceRegionsMultiple2026a" class="csl-entry">
-Zivich, Paul N., Stephen R. Cole, Noah Greifer, Lina M. Montoya, Michael R. Kosorok, and Jessie K. Edwards. 2026. “Confidence Regions for Multiple Outcomes, Effect Modifiers, and Other Multiple Comparisons.” <em>American Journal of Epidemiology</em>, kwag174. <a href="https://doi.org/10.1093/aje/kwag174" class="external-link uri">https://doi.org/10.1093/aje/kwag174</a>.
+Zivich, Paul N., Stephen R. Cole, Noah Greifer, Lina M. Montoya, Michael R. Kosorok, and Jessie K. Edwards. 2026. “Confidence Regions for Multiple Outcomes, Effect Modifiers, and Other Multiple Comparisons.” <em>American Journal of Epidemiology</em> 195 (11): 2768–74. <a href="https://doi.org/10.1093/aje/kwag174" class="external-link uri">https://doi.org/10.1093/aje/kwag174</a>.
 </div>
 </div>
 </div>
@@ -292,7 +289,7 @@ Zivich, Paul N., Stephen R. Cole, Noah Greifer, Lina M. Montoya, Michael R. Koso
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
-<li><a href="https://cran.r-project.org/package=simultaneous" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/simultaneous?color=E23D80" alt="CRAN_Downloads_Badge"></a></li>
+<li><a href="https://CRAN.R-project.org/package=simultaneous" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/simultaneous?color=E23D80" alt="CRAN_Downloads_Badge"></a></li>
 </ul>
 </div>
 

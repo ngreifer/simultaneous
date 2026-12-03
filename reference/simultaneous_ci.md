@@ -64,14 +64,13 @@ simultaneous_ci(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom above 1 are
-  rounded down for simultaneous inference, which is conservative.
-  Ignored with `method = "perc"`.
+  normal distribution. Any positive value is allowed, including
+  non-integer values. Ignored with `method = "perc"`.
 
 - quantile_type:
 
   the type of sample quantile used to compute percentile intervals with
-  `method = "perc"`, passed to the `type` argument of
+  `method = "perc"`, numbered as in the `type` argument of
   [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html).
   Allowable options include the integers from 4 to 9, which correspond
   to the continuous sample quantiles described in
@@ -146,16 +145,21 @@ estimates; this is the plug-in sup-t band of Montiel Olea and
 Plagborg-Møller (2019, Algorithm 1). For the pointwise intervals, \\c\\
 is the usual t or standard normal quantile.
 
-When `df = Inf`, there are 10 or fewer estimates, and their correlation
-matrix has full rank, the critical value is computed using
-[`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) (Genz &
-Bretz, 2009). Otherwise, including whenever the correlation matrix is
-singular, it is computed by simulating the maximum of the absolute test
-statistics from a factor of the correlation matrix, integrating over the
-length of the multivariate t vector analytically and simulating only its
-direction, with enough draws that the Monte Carlo standard error of the
-critical value is about .001. Both approaches use random numbers, so the
-critical value can differ slightly between calls; use
+The critical value is computed from a factor of the correlation matrix,
+which can be singular, by integrating over the length of the
+multivariate t vector analytically and averaging over its direction.
+When the correlation matrix has rank 2 (e.g., with two estimates that
+are not perfectly correlated, or with any number of estimates that are
+linear in two coefficients), the average is computed exactly by
+numerical integration. Otherwise, it is computed by simulating
+directions, with enough of them that the Monte Carlo standard error of
+the critical value is at most about .001. Quasi-random directions are
+used when a few eigenvalues of the correlation matrix account for most
+of their sum, as is typical for a few estimates, for highly correlated
+estimates, and for estimates along a curve; this makes the error smaller
+than the stated one (typically below .0002 for three estimates) or the
+computation faster. The simulation uses random numbers, so the critical
+value can differ slightly between calls; use
 [`set.seed()`](https://rdrr.io/r/base/Random.html) for reproducible
 results.
 
@@ -194,7 +198,9 @@ estimates on very different scales (e.g., a cost in dollars and a risk
 difference) are all included unless their standard errors or ranges
 differ by a factor of about \\10^8\\, in which case the estimates should
 be rescaled. When only one estimate varies, the simultaneous and
-pointwise intervals are the same.
+pointwise intervals are the same; in particular, a percentile interval
+for a single estimate is the usual one and is not calibrated to contain
+a given proportion of the draws.
 
 To compute the p-values that correspond to these intervals, use
 [`simultaneous_p_value()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_p_value.md).
@@ -204,9 +210,6 @@ function) at a calibrated level, use
 
 ## References
 
-Genz, A., & Bretz, F. (2009). *Computation of Multivariate Normal and t
-Probabilities*. Springer-Verlag.
-
 Montiel Olea, J. L., & Plagborg-Møller, M. (2019). Simultaneous
 confidence bands: Theory, implementation, and an application to SVARs.
 *Journal of Applied Econometrics*, 34(1), 1–17.
@@ -215,7 +218,7 @@ confidence bands: Theory, implementation, and an application to SVARs.
 Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R.,
 & Edwards, J. K. (2026). Confidence regions for multiple outcomes,
 effect modifiers, and other multiple comparisons. *American Journal of
-Epidemiology*, kwag174.
+Epidemiology*, 195(11), 2768–2774.
 [doi:10.1093/aje/kwag174](https://doi.org/10.1093/aje/kwag174)
 
 ## See also
@@ -248,29 +251,29 @@ V <- X %*% vcov(fit) %*% t(X) # singular: rank 5
 set.seed(123)
 simultaneous_ci(est, vcov = V, df = df.residual(fit))
 #>     conf.low conf.high
-#> 1  25.725610  35.27070
-#> 2  24.723930  31.29359
-#> 3  23.113346  28.58529
-#> 4  21.382362  26.59748
-#> 5  19.946437  24.85490
-#> 6  18.912944  23.19038
-#> 7  18.183795  21.64220
-#> 8  17.487273  20.42226
-#> 9  16.491811  19.80233
-#> 10 15.247753  19.67225
-#> 11 14.011858  19.71546
-#> 12 12.940827  19.71546
-#> 13 12.109764  19.53733
-#> 14 11.525016  19.11492
-#> 15 11.063954  18.51105
-#> 16 10.319621  18.07288
-#> 17  8.588329  18.44428
+#> 1  25.724492  35.27182
+#> 2  24.723160  31.29436
+#> 3  23.112705  28.58593
+#> 4  21.381751  26.59809
+#> 5  19.945862  24.85548
+#> 6  18.912443  23.19088
+#> 7  18.183390  21.64260
+#> 8  17.486929  20.42260
+#> 9  16.491423  19.80271
+#> 10 15.247235  19.67277
+#> 11 14.011190  19.71613
+#> 12 12.940033  19.71625
+#> 13 12.108894  19.53820
+#> 14 11.524127  19.11581
+#> 15 11.063081  18.51192
+#> 16 10.318713  18.07378
+#> 17  8.587175  18.44543
 #> attr(,"conf_level")
 #> [1] 0.95
 #> attr(,"pointwise_level")
-#> [1] 0.9920671
+#> [1] 0.9920799
 #> attr(,"crit")
-#> [1] 2.867349
+#> [1] 2.86802
 
 simultaneous_ci(est, vcov = V, df = df.residual(fit),
                 simultaneous = FALSE)
@@ -309,23 +312,23 @@ draws <- B %*% t(X)
 
 simultaneous_ci(est, draws = draws)
 #>     conf.low conf.high
-#> 1  26.095050  34.77812
-#> 2  25.066156  31.12943
-#> 3  23.469972  28.44934
-#> 4  21.528601  26.46198
-#> 5  20.019829  24.69732
-#> 6  18.968041  23.02378
-#> 7  18.244573  21.47919
-#> 8  17.623132  20.29621
-#> 9  16.557057  19.59364
-#> 10 15.298662  19.43105
-#> 11 14.116202  19.41381
-#> 12 13.164659  19.44466
-#> 13 12.403705  19.27270
-#> 14 11.775601  18.86104
-#> 15 11.400916  18.21117
-#> 16 10.807108  17.64509
-#> 17  8.946539  18.33617
+#> 1  26.241570  35.01012
+#> 2  24.994221  31.06186
+#> 3  23.103237  28.40342
+#> 4  21.514534  26.53685
+#> 5  20.149242  24.84355
+#> 6  19.065850  23.13086
+#> 7  18.311789  21.57505
+#> 8  17.548954  20.34427
+#> 9  16.587267  19.72596
+#> 10 15.356705  19.49165
+#> 11 14.155426  19.48620
+#> 12 13.160463  19.52010
+#> 13 12.317502  19.33534
+#> 14 11.736284  18.89417
+#> 15 11.178125  18.21931
+#> 16 10.713414  17.76035
+#> 17  8.837575  17.95824
 #> attr(,"conf_level")
 #> [1] 0.95
 #> attr(,"pointwise_level")

@@ -38,7 +38,7 @@ confidence bands: Theory, implementation, and an application to SVARs.
 Zivich, P. N., Cole, S. R., Greifer, N., Montoya, L. M., Kosorok, M. R.,
 & Edwards, J. K. (2026). Confidence regions for multiple outcomes,
 effect modifiers, and other multiple comparisons. *American Journal of
-Epidemiology*, kwag174.
+Epidemiology*, 195(11), 2768–2774.
 [doi:10.1093/aje/kwag174](https://doi.org/10.1093/aje/kwag174)
 
 ## See also

@@ -89,7 +89,7 @@ band <- simultaneous_ci(est, vcov = V, df = df.residual(fit))
 
 # Simultaneous critical value
 attr(band, "crit")
-#> [1] 2.8827
+#> [1] 2.884037
 ```
 
 The simultaneous band multiplies each standard error by 2.88 rather than
@@ -134,26 +134,26 @@ boot_band <- simultaneous_ci(est, draws = boot_est)
 
 head(boot_band)
 #>   conf.low conf.high
-#> 1 26.14698  41.10302
-#> 2 25.81675  38.27950
-#> 3 25.20520  35.59993
-#> 4 24.48946  33.28181
-#> 5 23.81313  31.27547
-#> 6 23.15684  29.63543
+#> 1 26.47784  40.00223
+#> 2 26.12198  37.45392
+#> 3 25.37549  34.86510
+#> 4 24.35597  32.73889
+#> 5 23.49601  31.30730
+#> 6 22.85216  29.71772
 
 attr(boot_band, "pointwise_level")
-#> [1] 0.993994
+#> [1] 0.98999
 
 # The proportion of bootstrap draws inside the band
 inside <- boot_est >= rep(boot_band[, "conf.low"], each = nrow(boot_est)) &
   boot_est <= rep(boot_band[, "conf.high"], each = nrow(boot_est))
 
 mean(rowSums(inside) == ncol(boot_est))
-#> [1] 0.954
+#> [1] 0.95
 ```
 
-Each interval is a percentile interval at the 99.4% level, and together
-they contain 95.4% of the bootstrap draws. The band is the narrowest one
+Each interval is a percentile interval at the 99% level, and together
+they contain 95% of the bootstrap draws. The band is the narrowest one
 containing at least 95% of the draws; it contains slightly more here
 because several draws reach its edges at the same tail probability, so
 any narrower band would exclude all of them at once. The calibration is
@@ -189,7 +189,7 @@ p.adjust(p, "bonferroni")
 simultaneous_p_value(coef(fit2)[-1], vcov = vcov(fit2)[-1, -1],
                      df = df.residual(fit2))
 #>          wt          hp        qsec          am        gear 
-#> 0.008799074 0.612935015 0.289722590 0.415531579 0.999796120
+#> 0.008867346 0.613050171 0.289915622 0.415683049 0.999795831
 ```
 
 ### Calibrating intervals and p-values computed elsewhere
@@ -226,17 +226,17 @@ V2 <- vcov(fit2)[-1, -1]
 
 level <- calibrate_level(.95, vcov = V2, df = df.residual(fit2))
 level
-#> [1] 0.9875901
+#> [1] 0.9875493
 #> attr(,"crit")
-#> [1] 2.686697
+#> [1] 2.685289
 
 confint(fit2, level = level)[-1, ]
-#>           0.62 %     99.38 %
-#> wt   -5.71039733 -0.69018428
-#> hp   -0.05822433  0.02170364
-#> qsec -0.40934366  2.01167563
-#> am   -2.04486538  7.53731286
-#> gear -2.60335676  2.94802827
+#>          0.623 %   99.377 %
+#> wt   -5.70908221 -0.6914994
+#> hp   -0.05820339  0.0216827
+#> qsec -0.40870944  2.0110414
+#> am   -2.04235519  7.5348027
+#> gear -2.60190249  2.9465740
 ```
 
 Each interval is a pointwise 98.8% interval, and together they contain
@@ -258,8 +258,8 @@ p_lm <- coef(summary(fit2))[-1, "Pr(>|t|)"]
 
 p_sim <- calibrate_p_value(p_lm, vcov = V2, df = df.residual(fit2))
 p_sim
-#>          wt          hp        qsec          am        gear 
-#> 0.008823941 0.612933841 0.289764511 0.415536569 0.999795889
+#>         wt         hp       qsec         am       gear 
+#> 0.00885519 0.61301695 0.28981668 0.41560207 0.99979562
 ```
 
 The coefficient on `wt`, for example, has a pointwise p-value of 0.002
@@ -273,16 +273,16 @@ above, again up to Monte Carlo error.
 
 With a covariance matrix, the critical value is the quantile of the
 maximum of the absolute values of a multivariate t (or normal) vector
-with the correlation matrix of the estimates. For a few estimates with a
-full-rank correlation matrix and the normal distribution, it is computed
-using *mvtnorm* ([Genz and Bretz
-2009](#ref-genzComputationMultivariateNormal2009)). Otherwise, including
-whenever the correlation matrix is singular, it is computed by
-simulating only the direction of the vector from a factor of the
-correlation matrix and integrating over its length analytically, which
-is much faster and more accurate than simulating the vector itself, with
-enough draws that the Monte Carlo standard error of the critical value
-is about .001. Because random numbers are used,
+with the correlation matrix of the estimates. It is computed from a
+factor of the correlation matrix, which can be singular, by integrating
+over the length of the vector analytically and averaging over its
+direction, which is much faster and more accurate than simulating the
+vector itself. When the correlation matrix has rank 2, the average is
+computed exactly by numerical integration. Otherwise, directions are
+simulated (quasi-randomly when a few eigenvalues of the correlation
+matrix dominate, as for estimates along a curve), with enough of them
+that the Monte Carlo standard error of the critical value is at most
+about .001. Because the simulation uses random numbers,
 [`set.seed()`](https://rdrr.io/r/base/Random.html) should be called for
 reproducible results.
 
@@ -314,9 +314,6 @@ are using, and the code you ran.
 
 ## References
 
-Genz, Alan, and Frank Bretz. 2009. *Computation of Multivariate Normal
-and t Probabilities*. Lecture Notes in Statistics. Springer-Verlag.
-
 Hothorn, Torsten, Frank Bretz, and Peter Westfall. 2008. “Simultaneous
 Inference in General Parametric Models.” *Biometrical Journal* 50 (3):
 346–63. <https://doi.org/10.1002/bimj.200810425>.
@@ -329,7 +326,7 @@ Confidence Bands: Theory, Implementation, and an Application to SVARs.”
 Zivich, Paul N., Stephen R. Cole, Noah Greifer, Lina M. Montoya, Michael
 R. Kosorok, and Jessie K. Edwards. 2026. “Confidence Regions for
 Multiple Outcomes, Effect Modifiers, and Other Multiple Comparisons.”
-*American Journal of Epidemiology*, kwag174.
+*American Journal of Epidemiology* 195 (11): 2768–74.
 <https://doi.org/10.1093/aje/kwag174>.
 
 # Package index

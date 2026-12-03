@@ -66,14 +66,13 @@ simultaneous_p_value(
 
   `numeric`; the degrees of freedom of the multivariate t distribution
   used with `method = "wald"`. Default is `Inf` to use the multivariate
-  normal distribution. Non-integer degrees of freedom above 1 are
-  rounded down for simultaneous inference, which is conservative.
-  Ignored with `method = "perc"`.
+  normal distribution. Any positive value is allowed, including
+  non-integer values. Ignored with `method = "perc"`.
 
 - quantile_type:
 
   the type of sample quantile used to compute percentile intervals with
-  `method = "perc"`, passed to the `type` argument of
+  `method = "perc"`, numbered as in the `type` argument of
   [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html).
   Allowable options include the integers from 4 to 9, which correspond
   to the continuous sample quantiles described in
@@ -124,20 +123,23 @@ With `method = "wald"`, the simultaneous p-value for parameter \\j\\ is
 multivariate t distribution with `df` degrees of freedom (or a
 multivariate normal distribution when `df = Inf`) and the correlation
 matrix of the estimates. These are the single-step adjusted p-values
-described by Hothorn, Bretz, and Westfall (2008). When the p-value is
-within .0001 of its Bonferroni bound, the bound is used, which is the
-case for estimates far from their null values. Otherwise, when there are
-10 or fewer estimates, their correlation matrix has full rank, and `df`
-is at least 1, it is computed using
-[`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) (Genz &
-Bretz, 2009). In all other cases, including whenever the correlation
-matrix is singular, it is computed by the same simulation used for the
-critical value in
+described by Hothorn, Bretz, and Westfall (2008). When the correlation
+matrix has rank 2, the p-values are computed exactly by numerical
+integration. Otherwise, they are computed by the same simulation used
+for the critical value in
 [`simultaneous_ci()`](https://ngreifer.github.io/simultaneous/reference/simultaneous_ci.md),
-with enough draws that the Monte Carlo standard error of each p-value is
-at most the larger of .0001 and .5% of the p-value. Both use random
-numbers, so the p-values can differ slightly between calls; use
-[`set.seed()`](https://rdrr.io/r/base/Random.html) for reproducible
+with enough directions that the Monte Carlo standard error of each
+p-value is at most the larger of .0001 and .5% of the p-value. With
+ranks up to 12, for which the simulation is accurate for estimates far
+from their null values, the standard error is also at most 5% of the
+p-value, so that small p-values are accurate in relative terms; a
+p-value for which this fails by a factor of 2 is replaced by its
+Bonferroni bound (i.e., the pointwise p-value multiplied by the number
+of estimates). With higher ranks, the simulation is less accurate for
+estimates far from their null values, so the Bonferroni bound is used
+whenever it is within .0001 of the pointwise p-value. The simulation
+uses random numbers, so the p-values can differ slightly between calls;
+use [`set.seed()`](https://rdrr.io/r/base/Random.html) for reproducible
 results. For the same reason, the correspondence between the p-values
 and the intervals holds only up to Monte Carlo error.
 
@@ -161,9 +163,6 @@ p-values, use
 [`calibrate_p_value()`](https://ngreifer.github.io/simultaneous/reference/calibrate_level.md).
 
 ## References
-
-Genz, A., & Bretz, F. (2009). *Computation of Multivariate Normal and t
-Probabilities*. Springer-Verlag.
 
 Hothorn, T., Bretz, F., & Westfall, P. (2008). Simultaneous inference in
 general parametric models. *Biometrical Journal*, 50(3), 346–363.
@@ -201,7 +200,7 @@ simultaneous_p_value(est, vcov = V, df = df.residual(fit),
 set.seed(123)
 simultaneous_p_value(est, vcov = V, df = df.residual(fit))
 #>          wt          hp        qsec          am        gear 
-#> 0.008859388 0.612941791 0.289718338 0.415513644 0.999796100 
+#> 0.008854219 0.612961001 0.289779308 0.415551400 0.999796406 
 
 # Percentile p-values from quasi-Bayesian draws
 draws <- matrix(rnorm(5000 * length(est)), ncol = length(est)) %*%
@@ -210,7 +209,7 @@ draws <- draws + rep(est, each = nrow(draws))
 
 (p <- simultaneous_p_value(est, draws = draws))
 #>     wt     hp   qsec     am   gear 
-#> 0.0020 0.6140 0.2698 0.4334 0.9996 
+#> 0.0020 0.6162 0.2718 0.4254 0.9992 
 
 # The simultaneous 90% intervals exclude 0 exactly
 # for the estimates with p-values at most .1

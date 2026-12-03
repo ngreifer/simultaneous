@@ -12,3 +12,4 @@
 ^pkgdown$
 ^\.github$
 ^_dev$
+^\.progress-runs$

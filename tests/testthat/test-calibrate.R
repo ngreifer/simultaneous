@@ -149,3 +149,58 @@ test_that("calibration leaves a single varying estimate and extreme p-values unc
   set.seed(1234)
   expect_equal(calibrate_p_value(c(0, 1, NA), vcov = diag(3)), c(0, 1, NA))
 })
+
+test_that("calibrated percentile p-values match simultaneous_p_value() for nulls equal to draws", {
+  skip_if_not_installed("patrick")
+
+  # A null equal to a draw has the same number as that draw, and tied numbers
+  # computed in different ways once differed by an ulp, so the two functions
+  # counted different numbers of draws
+  set.seed(1234)
+  draws <- matrix(rnorm(399 * 4), ncol = 4L)
+  rounded <- round(draws, 1)
+
+  # Each null equal to a draw of continuous draws, and each null equal to
+  # many tied draws of rounded ones
+  cases <- c(lapply(1:10, function(i) list(d = draws, null = draws[i, ])),
+             lapply(seq(-1.5, 1.5, by = .1), function(v) list(d = rounded, null = rep(v, 4L))))
+
+  patrick::with_parameters_test_that("type = {type}", {
+    for (cs in cases) {
+      p0 <- simultaneous_p_value(draws = cs$d, null = cs$null,
+                                 quantile_type = type, simultaneous = FALSE)
+      p <- simultaneous_p_value(draws = cs$d, null = cs$null,
+                                quantile_type = type)
+
+      # A pointwise p-value of 0 is the documented exception
+      ok <- p0 > 0
+
+      expect_equal(calibrate_p_value(p0, draws = cs$d, quantile_type = type)[ok],
+                   p[ok], tolerance = 1e-12)
+    }
+  }, type = 4:9)
+})
+
+test_that("calibrate_p_value() treats a pointwise p-value of 0 as a null outside the draws", {
+  # With type 7, a null on the smallest draw has a pointwise p-value of 0, like
+  # one outside the draws, but simultaneous bands can contain it
+  set.seed(1234)
+  draws <- matrix(rnorm(500 * 3), ncol = 3L)
+  null <- c(min(draws[, 1L]), 0, 0)
+
+  p0 <- simultaneous_p_value(draws = draws, null = null, simultaneous = FALSE)
+
+  expect_identical(p0[[1L]], 0)
+  expect_gt(simultaneous_p_value(draws = draws, null = null)[[1L]], 0)
+  expect_identical(calibrate_p_value(p0, draws = draws)[[1L]], 0)
+})
+
+test_that("calibrate_p_value() keeps the names of p", {
+  V <- diag(2)
+
+  expect_named(calibrate_p_value(c(a = .01, b = .2), vcov = V), c("a", "b"))
+
+  dimnames(V) <- list(c("x", "y"), c("x", "y"))
+
+  expect_named(calibrate_p_value(c(.01, .2), vcov = V), c("x", "y"))
+})

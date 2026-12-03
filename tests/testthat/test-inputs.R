@@ -56,7 +56,16 @@ test_that("invalid inputs throw informative errors", {
     p_out_of_range = list(expr = quote(calibrate_p_value(c(.1, .2, 1.5), vcov = V)),
                           msg = "between 0 and 1"),
     p_wrong_length = list(expr = quote(calibrate_p_value(.1, draws = draws)),
-                          msg = "one value per estimate")
+                          msg = "one value per estimate"),
+    p_character = list(expr = quote(calibrate_p_value(c("a", "b", "c"), vcov = V)),
+                       msg = "numeric vector"),
+    null_character = list(expr = quote(simultaneous_p_value(1:3, vcov = V, null = "a")),
+                          msg = "numeric vector"),
+    # The checks are relative to the largest variance, not absolute
+    vcov_small_not_symmetric = list(expr = quote(simultaneous_ci(1:2, vcov = 1e-10 * matrix(c(1, .5, .9, 1), 2L))),
+                                    msg = "symmetric"),
+    vcov_small_negative_variance = list(expr = quote(simultaneous_ci(1:2, vcov = diag(c(1e-10, -1e-11)))),
+                                        msg = "non-negative")
   ))
 })
 
@@ -67,4 +76,22 @@ test_that("errors name the user-facing function", {
   err <- tryCatch(calibrate_level(.95, vcov = matrix(c(1, 2, 2, 1), 2L)),
                   error = identity)
   expect_identical(deparse(conditionCall(err)[[1L]]), "calibrate_level")
+})
+
+test_that("a one-row matrix of estimates is treated as a vector", {
+  V <- diag(3)
+
+  expect_identical(simultaneous_ci(matrix(1:3, nrow = 1L), vcov = V,
+                                   simultaneous = FALSE),
+                   simultaneous_ci(1:3, vcov = V, simultaneous = FALSE))
+})
+
+test_that("all-NA nulls give all-NA p-values", {
+  set.seed(1234)
+  draws <- matrix(rnorm(300), ncol = 3L)
+
+  expect_identical(simultaneous_p_value(1:3, vcov = diag(3), null = NA),
+                   rep(NA_real_, 3L))
+  expect_identical(simultaneous_p_value(draws = draws, null = NA),
+                   rep(NA_real_, 3L))
 })

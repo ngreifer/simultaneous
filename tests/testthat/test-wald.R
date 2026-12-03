@@ -1,7 +1,7 @@
 test_that("Wald critical value matches the Sidak value for independent estimates", {
   skip_if_not_installed("patrick")
 
-  # k = 3 uses mvtnorm::qmvt(); k = 15 is above .qmvt_max_dim and uses the
+  # k = 3 uses mvtnorm::qmvt(); k = 15 is above .mvt_max_dim and uses the
   # simulation, whose standard error is about .001
   patrick::with_parameters_test_that("k = {k}", {
     set.seed(1234)
@@ -219,4 +219,82 @@ test_that("NA nulls give NA Wald p-values without changing the others", {
 
   expect_true(is.na(p[2L]))
   expect_equal(p[1L], p2[1L])
+})
+
+test_that("estimates on very different scales are all included in Wald inference", {
+  V <- diag(c(1e8, 1e-4, 1e-4))
+  V[2L, 3L] <- V[3L, 2L] <- .5e-4
+
+  set.seed(1234)
+  p <- simultaneous_p_value(c(1e4, .02, .02), V)
+
+  expect_false(anyNA(p))
+})
+
+test_that("p-values of perfectly correlated estimates are the pointwise ones", {
+  s <- c(1, -2, 3)
+  V <- outer(s, s)
+  est <- c(1, 1, 6)
+
+  expect_equal(simultaneous_p_value(est, V, df = 20),
+               2 * pt(-abs(est / abs(s)), 20))
+})
+
+test_that("degrees of freedom below 1 are not rounded up", {
+  # Rounding .5 up to 1 once used the much lighter tails of the t distribution
+  # with 1 degree of freedom, which at the 95% level made the simultaneous
+  # critical value smaller than the pointwise one
+  set.seed(1234)
+  ci <- simultaneous_ci(c(0, 0), diag(2), df = .5, conf_level = .5)
+  crit <- attr(ci, "crit")
+
+  expect_equal(crit, brute_crit(diag(2), level = .5, df = .5, n = 5e4),
+               tolerance = .03)
+  expect_gt(crit, qt(.75, .5))
+  expect_equal(attr(ci, "pointwise_level"), 1 - 2 * pt(-crit, .5))
+
+  set.seed(1234)
+  p <- simultaneous_p_value(c(100, 300), diag(2), df = .5)
+
+  expect_true(all(p >= 2 * pt(-c(100, 300), .5)))
+})
+
+test_that("the simulation is used for p-values of more than a few estimates", {
+  # The simulation, starting small so that it must add draws, agrees with the
+  # Sidak p-values for independent estimates
+  local_mocked_bindings(.pmvt_tail = function(...) stop("mvtnorm::pmvt() used"),
+                        .sim_start_p = 2000)
+
+  k <- 12L
+  z <- c(1.5, 2.5, 3, rep(0, k - 3L))
+
+  set.seed(1234)
+  p <- simultaneous_p_value(z, diag(k))
+
+  sidak <- 1 - (1 - 2 * pnorm(-abs(z)))^k
+
+  expect_lt(max(abs(p - sidak)), 2e-3)
+})
+
+test_that("the simulation is used when mvtnorm fails", {
+  local_mocked_bindings(qmvt = function(...) stop("failed"),
+                        pmvt = function(...) stop("failed"),
+                        .package = "mvtnorm")
+
+  set.seed(1234)
+  ci <- simultaneous_ci(rep(0, 3), vcov = diag(3))
+  p <- simultaneous_p_value(c(2.5, 0, 0), vcov = diag(3))
+
+  expect_equal(attr(ci, "crit"), qnorm(1 - (1 - .95^(1 / 3)) / 2),
+               tolerance = 1e-3)
+  expect_equal(p[[1L]], 1 - (1 - 2 * pnorm(-2.5))^3, tolerance = 1e-2)
+})
+
+test_that("the simulated critical value is kept between its bounds", {
+  # Bounds that the simulated tail probability lies outside of
+  L <- .corr_factor(diag(3))
+
+  set.seed(1234)
+  expect_identical(.sim_crit(.05, L, Inf, lower = 1, upper = 1.5), 1.5)
+  expect_identical(.sim_crit(.05, L, Inf, lower = 3, upper = 4), 3)
 })

@@ -31,7 +31,13 @@
 # t integration so many times that it took 2.9 s for three estimates (a
 # standard error of 4e-5), against 0.3 s for the simulation (9e-4). For
 # rank-deficient matrices they are much less accurate (a standard error of
-# .002 to .006 even for five estimates) or fail.
+# .002 to .006 even for five estimates) or fail. For more estimates, they are
+# no more accurate than the simulation and slower: against exact values for
+# equicorrelated estimates, mvtnorm::pmvt() had errors of 2e-4 to 8e-4 for 20
+# to 50 estimates, as did the simulation, and because its cost is paid once
+# per p-value rather than shared by all of them, 60 p-values for 100 and 200
+# estimates took about 27 s and 77 s, against 12 s and 19 s for the
+# simulation.
 
 # Settings of the Genz-Bretz algorithm used by mvtnorm::qmvt() and
 # mvtnorm::pmvt(). With 51 highly correlated estimates, these give p-values
@@ -39,10 +45,10 @@
 .mvt_maxpts <- 1e5
 .mvt_abseps <- 1e-5
 
-# The largest number of estimates for which mvtnorm::qmvt() is used for the
-# critical value when their correlation matrix has full rank and df is
-# infinite. Above this, it is no more accurate than the simulation and slower.
-.qmvt_max_dim <- 10L
+# The largest number of estimates for which mvtnorm::qmvt() and
+# mvtnorm::pmvt() are used when their correlation matrix has full rank. Above
+# this, they are no more accurate than the simulation and slower.
+.mvt_max_dim <- 10L
 
 # Settings of the simulation used for critical values: directions are drawn
 # until the Monte Carlo standard error of the critical value is at most
@@ -78,10 +84,18 @@
 # mvtnorm::pmvt() and mvtnorm::qmvt() require integer degrees of freedom (and
 # treat 0 as infinite), so finite degrees of freedom are rounded down, which is
 # conservative. The simulation uses the same rounding so that simultaneous
-# intervals and p-values agree.
+# intervals and p-values agree. Degrees of freedom below 1 cannot be rounded
+# down, so they are left as they are, and only the simulation, which accepts
+# any degrees of freedom, is used with them.
 .mvt_df <- function(df) {
-  if (is.finite(df)) max(1, floor(df))
-  else Inf
+  if (!is.finite(df) || df < 1) df
+  else floor(df)
+}
+
+# Whether mvtnorm can be used: a full-rank correlation matrix of at most
+# `.mvt_max_dim` estimates and degrees of freedom it accepts (after .mvt_df())
+.use_mvtnorm <- function(L, df) {
+  ncol(L) == nrow(L) && nrow(L) <= .mvt_max_dim && (is.infinite(df) || df >= 1)
 }
 
 # The parts of a covariance matrix needed for inference: the standard errors,
@@ -121,11 +135,6 @@
   L / sqrt(rowSums(L^2))
 }
 
-# Whether mvtnorm can be used with the correlation matrix
-.full_rank <- function(L) {
-  ncol(L) == nrow(L)
-}
-
 # The sup-t critical value for the estimates that vary. With a single
 # dimension, every T_j is the same t variable up to sign, so the pointwise
 # critical value is exact. Otherwise, the critical value lies between the
@@ -147,7 +156,7 @@
 
   crit <- NULL
 
-  if (.full_rank(L) && k <= .qmvt_max_dim && !is.finite(df)) {
+  if (.use_mvtnorm(L, df) && is.infinite(df)) {
     crit <- .qmvt_crit(conf_level, wald$corr, df)
   }
 
@@ -272,12 +281,12 @@
 # computed once per distinct value and made monotone. It lies between the
 # pointwise p-value and its Bonferroni bound, so when these are within
 # `.bonf_tol`, the bound is used; this skips the estimates far from the null.
-# When the correlation matrix has full rank, mvtnorm::pmvt() is used: it is
-# nearly exact for a few estimates (an error of about 1e-6 for three or four)
-# and was more accurate than the simulation for p-values above .1 with 50
-# equicorrelated estimates. When it is singular, the simulation is used, which
-# was 2 to 10 times more accurate than mvtnorm::pmvt() for p-values below .05
-# and 10 to 40 times faster.
+# When the correlation matrix of a few estimates has full rank,
+# mvtnorm::pmvt() is used: it is nearly exact for a few estimates (an error of
+# about 1e-6 for three or four). Otherwise, the simulation is used, which was
+# 2 to 10 times more accurate than mvtnorm::pmvt() for p-values below .05 and
+# 10 to 40 times faster when the correlation matrix is singular (see also the
+# comment at the top of this file).
 .sup_t_p <- function(z, wald, df) {
   L <- wald$L
   k <- nrow(L)
@@ -304,7 +313,7 @@
   if (!is_null(todo)) {
     p_todo <- NULL
 
-    if (.full_rank(L)) {
+    if (.use_mvtnorm(L, df)) {
       p_todo <- .pmvt_tail(u[todo], wald$corr, df)
     }
 

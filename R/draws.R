@@ -42,14 +42,15 @@
 }
 
 # The parts of the draws needed for inference: which columns do not vary
-# (relative to the scale of all the draws), the sorted columns, and each
-# draw's smallest number across the columns that vary, sorted
+# (relative to the largest range among the columns, so that the location of
+# one column cannot hide the variation in another), the sorted columns, and
+# each draw's smallest number across the columns that vary, sorted
 .perc_setup <- function(draws, quantile_type) {
   R <- nrow(draws)
   coefs <- .quantile_coefs(R, quantile_type)
 
   ranges <- apply(draws, 2L, max) - apply(draws, 2L, min)
-  zero <- ranges <= sqrt(.Machine$double.eps) * max(abs(draws))
+  zero <- ranges <= sqrt(.Machine$double.eps) * max(ranges)
 
   sorted <- apply(draws, 2L, sort)
   dim(sorted) <- dim(draws)
@@ -65,6 +66,20 @@
   list(R = R, coefs = coefs, zero = zero, sorted = sorted, nums = nums)
 }
 
+# Every number is a multiple of 1/24, since d and a + d are for every type, but
+# computing one as hi - d and another as (a + d) - lo can leave two numbers
+# that are equal in exact arithmetic an ulp apart, which would split a tie
+# between draws (or between a draw and a null value equal to a draw). Values
+# within rounding error of a multiple of 1/24 are therefore set to it exactly.
+.snap_num <- function(x) {
+  x24 <- 24 * x
+  near <- abs(x24 - round(x24)) <= 64 * .Machine$double.eps * abs(x24)
+
+  x[near] <- round(x24[near]) / 24
+
+  x
+}
+
 # For each draw, the largest value of a zeta at which it is inside the
 # equal-tailed percentile intervals of every column
 .draw_nums <- function(draws, coefs) {
@@ -77,7 +92,8 @@
   num <- pmin(hi - coefs[["d"]], (coefs[["a"]] + coefs[["d"]]) - lo)
 
   # The minimum of each row
-  num[cbind(seq_len(R), max.col(-num, ties.method = "first"))]
+  num[cbind(seq_len(R), max.col(-num, ties.method = "first"))] |>
+    .snap_num()
 }
 
 # The value of a zeta for the band at `conf_level`: the largest at which at
@@ -180,7 +196,8 @@
     h_lo <- h_hi <- n_le + (null - s[n_le]) / (s[n_le + 1L] - s[n_le])
   }
 
-  min(h_lo - coefs[["d"]], (coefs[["a"]] + coefs[["d"]]) - h_hi)
+  min(h_lo - coefs[["d"]], (coefs[["a"]] + coefs[["d"]]) - h_hi) |>
+    .snap_num()
 }
 
 # Percentile p-values. The pointwise p-value is the smallest 1 - level at

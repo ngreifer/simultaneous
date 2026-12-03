@@ -144,8 +144,9 @@ numbers are involved.
 
 Simultaneous p-values are inversions of the simultaneous confidence
 intervals: the null value for a parameter lies outside its simultaneous
-interval at level $1 - \alpha$ when its simultaneous p-value is at most
-$\alpha$. With Wald inference, these are the single-step adjusted
+interval at level $1 - \alpha$ when its simultaneous p-value is less
+than $\alpha$ and inside it when the p-value is greater. With Wald
+inference, these are the single-step adjusted
 p-values of Hothorn et al.
 ([2008](#ref-hothornSimultaneousInferenceGeneral2008)). Below, we test
 the coefficients of a regression model.

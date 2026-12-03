@@ -47,7 +47,17 @@
     arg::err("{.arg vcov} must contain only finite values")
   }
 
-  arg::arg_cov(vcov, tol = sqrt(.Machine$double.eps))
+  # isSymmetric() compares absolute differences when the entries are smaller
+  # than the tolerance, so the checks are made on the scale of the largest
+  # variance
+  scaled <- vcov
+
+  if (is.matrix(vcov) && is.numeric(vcov) && nrow(vcov) > 0L &&
+      max(abs(diag(vcov))) > 0) {
+    scaled <- vcov / max(abs(diag(vcov)))
+  }
+
+  arg::arg_cov(scaled, tol = sqrt(.Machine$double.eps), .arg = "vcov")
 
   if (!is_null(k) && nrow(vcov) != k) {
     arg::err("{.arg vcov} must have as many rows and columns as there are values in {.arg estimate}")

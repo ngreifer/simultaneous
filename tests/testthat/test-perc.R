@@ -237,3 +237,20 @@ test_that("percentile inference accepts data frames and vectors of draws and nam
   # No random numbers are used
   expect_identical(simultaneous_ci(draws = draws), ci)
 })
+
+test_that("columns on very different scales are all included in percentile inference", {
+  # The large location of the first column once set the threshold below which
+  # the other columns were treated as having no variance
+  set.seed(1234)
+  risk <- rnorm(400, .02, .005)
+  draws <- cbind(total = rnorm(400, 5e7, 1e5),
+                 risk = risk,
+                 risk2 = risk + rnorm(400, sd = .001))
+
+  p <- simultaneous_p_value(draws = draws, null = c(5e7, .02, .02))
+  ci <- simultaneous_ci(draws = draws)
+
+  expect_false(anyNA(p))
+  expect_gt(attr(ci, "pointwise_level"), .95)
+  expect_gte(n_inside(draws, ci), ceiling(.95 * nrow(draws)))
+})

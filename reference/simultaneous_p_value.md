@@ -200,7 +200,7 @@ simultaneous_p_value(est, vcov = V, df = df.residual(fit),
 set.seed(123)
 simultaneous_p_value(est, vcov = V, df = df.residual(fit))
 #>          wt          hp        qsec          am        gear 
-#> 0.008854219 0.612961001 0.289779308 0.415551400 0.999796406 
+#> 0.008863612 0.612907371 0.289822601 0.415569211 0.999795349 
 
 # Percentile p-values from quasi-Bayesian draws
 draws <- matrix(rnorm(5000 * length(est)), ncol = length(est)) %*%

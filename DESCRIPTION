@@ -1,7 +1,7 @@
 Package: simultaneous
 Type: Package
 Title: Sup-t Simultaneous Confidence Bands and P-Values
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Noah", "Greifer", role = c("aut", "cre"),
            email = "noah.greifer@gmail.com",

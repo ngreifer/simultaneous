@@ -14,3 +14,4 @@
 ^\.github$
 ^_dev$
 ^\.progress-runs$
+^\.claude$

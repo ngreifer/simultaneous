@@ -96,11 +96,7 @@
 
 .process_conf_level <- function(conf_level) {
   arg::arg_number(conf_level)
-
-  if (is.na(conf_level)) {
-    arg::err("{.arg conf_level} cannot be {.val {NA}}")
-  }
-
+  arg::arg_no_NA(conf_level)
   arg::arg_between(conf_level, c(0, 1), inclusive = FALSE)
 
   conf_level
@@ -116,7 +112,7 @@
 
 .process_quantile_type <- function(quantile_type) {
   arg::arg_whole_number(quantile_type)
-  arg::arg_element(quantile_type, 4:9)
+  arg::arg_between(quantile_type, c(4, 9), inclusive = TRUE)
 
   as.integer(quantile_type)
 }
